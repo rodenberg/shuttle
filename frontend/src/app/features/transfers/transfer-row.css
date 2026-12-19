@@ -1,0 +1,120 @@
+:host {
+  display: block;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.row {
+  display: grid;
+  grid-template-columns:
+    20px minmax(120px, 1.3fr) minmax(120px, 1.6fr) minmax(90px, 1fr)
+    120px 80px 50px auto;
+  align-items: center;
+  gap: var(--space-5);
+  height: 38px;
+  padding: 0 var(--space-5) 0 var(--space-6);
+  font-size: var(--text-sm);
+}
+
+:host([data-status='failed']) .row {
+  grid-template-columns:
+    26px 20px minmax(120px, 1.2fr) minmax(120px, 1.4fr) minmax(120px, 2fr)
+    90px auto;
+  padding-left: var(--space-3);
+}
+
+:host([data-status='queued']) .row,
+:host([data-status='paused']) .row,
+:host([data-status='finished']) .row,
+:host([data-status='skipped']) .row,
+:host([data-status='canceled']) .row {
+  grid-template-columns: 20px minmax(120px, 1.3fr) minmax(120px, 1.6fr) minmax(90px, 1fr) 120px auto;
+}
+
+.direction {
+  color: var(--color-text-subtle);
+}
+
+:host([data-status='active']) .direction {
+  color: var(--color-accent);
+}
+
+:host([data-status='failed']) .direction {
+  color: var(--color-danger);
+}
+
+.name {
+  overflow: hidden;
+  color: var(--color-text-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.destination {
+  overflow: hidden;
+  color: var(--color-text-subtle);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-active);
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-accent);
+  transition: width var(--duration-fast) linear;
+}
+
+.numbers,
+.speed,
+.left,
+.attempts {
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.state {
+  color: var(--color-text-subtle);
+}
+
+.state.finished {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  grid-column: span 2;
+  color: var(--color-text-muted);
+}
+
+.state.finished app-icon {
+  color: var(--color-success);
+}
+
+.reason {
+  overflow: hidden;
+  color: var(--color-danger);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.button.small {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}

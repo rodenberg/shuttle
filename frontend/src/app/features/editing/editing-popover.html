@@ -1,0 +1,27 @@
+<div class="backdrop" (click)="closed.emit()"></div>
+<section class="panel" role="dialog" [attr.aria-label]="'Files open for editing' | t">
+  <header>
+    <h3>{{ 'Files open for editing' | t }}</h3>
+  </header>
+  @for (edit of edits.edits(); track edit.id) {
+    <div class="edit" [class.unsaved]="edit.unsaved" [class.failed]="!!edit.failure">
+      <div class="text">
+        <span class="path" [title]="edit.remotePath">{{ edit.remotePath }}</span>
+        <span class="detail">{{ edit.connectionName }} · {{ state(edit) | t }}</span>
+      </div>
+      <app-icon-button
+        icon="upload"
+        label="Upload now"
+        [size]="14"
+        [disabled]="edit.uploading"
+        (pressed)="upload(edit)"
+      />
+      <app-icon-button icon="close" label="Stop watching" [size]="14" (pressed)="stop(edit)" />
+    </div>
+  } @empty {
+    <p class="empty">{{ 'No file is open for editing.' | t }}</p>
+  }
+  <p class="hint">
+    {{ 'Each save in the editor uploads the file again, as set in Settings, Editing.' | t }}
+  </p>
+</section>

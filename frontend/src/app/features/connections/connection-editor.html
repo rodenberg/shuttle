@@ -1,0 +1,155 @@
+<app-dialog-frame [title]="title()" [width]="width" (closed)="close()">
+  <p class="subtitle">
+    {{ 'Saved on this computer. Secrets go to the Keychain, never to the database.' | t }}
+  </p>
+  <app-segmented-control
+    class="protocols"
+    [options]="protocols"
+    [value]="protocol()"
+    (valueChange)="setProtocol($event)"
+  />
+
+  <div class="form-grid">
+    <label class="field" data-field="name">
+      <span class="field-label">{{ 'Name' | t }}</span>
+      <input
+        class="text-input"
+        spellcheck="false"
+        autocomplete="off"
+        [class.invalid]="!!problems().name"
+        [value]="draft().connection.name"
+        (input)="setName($any($event.target).value)"
+        (blur)="touch('name')"
+      />
+      @if (problems().name; as problem) {
+        <span class="field-error">{{ problem | t }}</span>
+      }
+    </label>
+    <div class="field">
+      <span class="field-label">{{ 'Folder' | t }}</span>
+      <app-select-menu
+        label="Folder"
+        [options]="folderOptions()"
+        [value]="draft().connection.folderId"
+        (valueChange)="set({ folderId: $event })"
+      />
+    </div>
+
+    @switch (protocol()) {
+      @case ('sftp') {
+        <app-sftp-fields
+          [draft]="draft()"
+          (draftChange)="draft.set($event)"
+          [problems]="problems()"
+          (blurred)="touch($event)"
+        />
+      }
+      @case ('ftp') {
+        <app-ftp-fields
+          [draft]="draft()"
+          (draftChange)="draft.set($event)"
+          [problems]="problems()"
+          (blurred)="touch($event)"
+        />
+      }
+      @case ('s3') {
+        <app-s3-fields
+          [draft]="draft()"
+          (draftChange)="draft.set($event)"
+          [problems]="problems()"
+          (blurred)="touch($event)"
+        />
+      }
+    }
+
+    <label class="field">
+      <span class="field-label">{{
+        (protocol() === 's3' ? 'Start prefix' : 'Remote start folder') | t
+      }}</span>
+      <input
+        class="text-input monospace"
+        spellcheck="false"
+        [placeholder]="(protocol() === 's3' ? 'The root' : 'The home folder') | t"
+        [value]="draft().connection.remoteStartPath"
+        (input)="set({ remoteStartPath: $any($event.target).value })"
+      />
+    </label>
+    <label class="field">
+      <span class="field-label">{{ 'Local start folder' | t }}</span>
+      <span class="with-button">
+        <input
+          class="text-input monospace"
+          spellcheck="false"
+          [placeholder]="'Your home folder' | t"
+          [value]="draft().connection.localStartPath"
+          (input)="set({ localStartPath: $any($event.target).value })"
+        />
+        <app-icon-button
+          icon="folderOpen"
+          label="Choose a folder"
+          [size]="14"
+          (pressed)="chooseLocalFolder()"
+        />
+      </span>
+    </label>
+
+    <div class="field wide">
+      <span class="field-label">{{ 'Label color' | t }}</span>
+      <app-color-picker [value]="draft().connection.color" (valueChange)="set({ color: $event })" />
+      <span class="field-hint">{{ colorHint() | t }}</span>
+    </div>
+
+    <label class="field wide">
+      <span class="field-label">{{ 'Notes' | t }}</span>
+      <textarea
+        class="text-area notes"
+        [value]="draft().connection.notes"
+        (input)="set({ notes: $any($event.target).value })"
+      ></textarea>
+    </label>
+  </div>
+
+  <app-advanced-fields [draft]="draft()" (draftChange)="draft.set($event)" />
+
+  @if (testResult(); as result) {
+    <app-test-result [result]="result" />
+  }
+
+  <div dialog-footer class="footer">
+    <button type="button" class="button" [disabled]="testing()" (click)="test()">
+      <app-icon name="plugs" [size]="14" />
+      {{ (testing() ? 'Testing…' : 'Test') | t }}
+    </button>
+    <span class="spacer"></span>
+    @if (editing()) {
+      <button type="button" class="button ghost delete" (click)="delete()">
+        {{ 'Delete' | t }}
+      </button>
+    }
+    <button type="button" class="button ghost" (click)="close()">{{ 'Cancel' | t }}</button>
+    @if (editing()) {
+      <button
+        type="button"
+        class="button primary"
+        data-save
+        [disabled]="busy()"
+        (click)="save(false)"
+      >
+        {{ 'Save' | t }}
+      </button>
+    } @else {
+      <button type="button" class="button" [disabled]="busy()" (click)="save(false)">
+        {{ 'Save' | t }}
+      </button>
+      <button
+        type="button"
+        class="button primary"
+        data-save
+        [disabled]="busy()"
+        (click)="save(true)"
+      >
+        {{ 'Save and connect' | t }}
+      </button>
+    }
+  </div>
+</app-dialog-frame>

@@ -1,0 +1,169 @@
+<button type="button" class="toggle" [attr.aria-expanded]="open()" (click)="open.set(!open())">
+  <app-icon [name]="open() ? 'chevronDown' : 'chevronRight'" [size]="12" />
+  <span class="title">{{ 'Advanced' | t }}</span>
+  <span class="summary">· {{ summary() | t }}</span>
+</button>
+@if (open()) {
+  <div class="form-grid body">
+    @switch (protocol()) {
+      @case ('sftp') {
+        <div class="field">
+          <span class="field-label">{{ 'Jump host' | t }}</span>
+          <app-select-menu
+            label="Jump host"
+            [options]="jumpHosts()"
+            [value]="draft().sftp.jumpConnectionId"
+            (valueChange)="setSFTP({ jumpConnectionId: $event })"
+          />
+        </div>
+        <label class="field">
+          <span class="field-label">{{ 'Keep-alive (seconds)' | t }}</span>
+          <input
+            class="text-input"
+            inputmode="numeric"
+            [placeholder]="'Global setting' | t"
+            [value]="draft().sftp.keepAliveSeconds || ''"
+            (input)="setKeepAlive($any($event.target).value)"
+          />
+        </label>
+        <label class="check-row wide">
+          <span>{{ 'Use ~/.ssh/config for this host' | t }}</span>
+          <input
+            type="checkbox"
+            class="switch"
+            [checked]="draft().sftp.useSshConfiguration"
+            (change)="setSFTP({ useSshConfiguration: $any($event.target).checked })"
+          />
+        </label>
+      }
+      @case ('ftp') {
+        <div class="field">
+          <span class="field-label">{{ 'File name encoding' | t }}</span>
+          <app-select-menu
+            label="File name encoding"
+            [options]="encodings"
+            [value]="draft().ftp.encoding"
+            (valueChange)="setFTP({ encoding: $event })"
+          />
+        </div>
+        <span></span>
+        <label class="check-row wide">
+          <span>{{ 'Passive mode' | t }}</span>
+          <input
+            type="checkbox"
+            class="switch"
+            [checked]="draft().ftp.passive"
+            (change)="setFTP({ passive: $any($event.target).checked })"
+          />
+        </label>
+        <label class="check-row wide">
+          <span>{{ 'Trust the system certificate store' | t }}</span>
+          <input
+            type="checkbox"
+            class="switch"
+            [checked]="draft().ftp.trustSystemCertificates"
+            (change)="setFTP({ trustSystemCertificates: $any($event.target).checked })"
+          />
+        </label>
+      }
+      @case ('s3') {
+        @if (!preset()?.endpointTyped) {
+          <label class="field wide">
+            <span class="field-label">{{ 'Endpoint' | t }}</span>
+            <input
+              class="text-input monospace"
+              spellcheck="false"
+              [placeholder]="'From the provider' | t"
+              [value]="draft().s3.endpoint"
+              (input)="setS3({ endpoint: $any($event.target).value })"
+            />
+          </label>
+        }
+        <div class="field">
+          <span class="field-label">{{ 'Addressing' | t }}</span>
+          <app-select-menu
+            label="Addressing"
+            [options]="addressing"
+            [value]="draft().s3.addressing"
+            (valueChange)="setS3({ addressing: $event })"
+          />
+        </div>
+        @if (preset()?.storageClassTyped) {
+          <label class="field">
+            <span class="field-label">{{ 'Storage class of uploads' | t }}</span>
+            <input
+              class="text-input monospace"
+              [value]="draft().s3.storageClass"
+              (input)="setS3({ storageClass: $any($event.target).value })"
+            />
+          </label>
+        } @else if ((preset()?.storageClasses ?? []).length > 0) {
+          <div class="field">
+            <span class="field-label">{{ 'Storage class of uploads' | t }}</span>
+            <app-select-menu
+              label="Storage class"
+              [options]="storageClasses()"
+              [value]="draft().s3.storageClass"
+              (valueChange)="setS3({ storageClass: $event })"
+            />
+          </div>
+        }
+        @if ((preset()?.encryptions ?? []).length > 0) {
+          <div class="field">
+            <span class="field-label">{{ 'Encryption of uploads' | t }}</span>
+            <app-select-menu
+              label="Encryption"
+              [options]="encryptions()"
+              [value]="draft().s3.serverSideEncryption"
+              (valueChange)="setS3({ serverSideEncryption: $event })"
+            />
+          </div>
+          @if (draft().s3.serverSideEncryption === 'aws:kms') {
+            <label class="field">
+              <span class="field-label">{{ 'KMS key ID' | t }}</span>
+              <input
+                class="text-input monospace"
+                [value]="draft().s3.kmsKeyId"
+                (input)="setS3({ kmsKeyId: $any($event.target).value })"
+              />
+            </label>
+          }
+        }
+        @if ((preset()?.acls ?? []).length > 0) {
+          <div class="field">
+            <span class="field-label">{{ 'ACL of uploads' | t }}</span>
+            <app-select-menu
+              label="ACL"
+              [options]="acls()"
+              [value]="draft().s3.acl"
+              (valueChange)="setS3({ acl: $event })"
+            />
+          </div>
+        }
+      }
+    }
+    <label class="field">
+      <span class="field-label">{{ 'Transfers at once' | t }}</span>
+      <input
+        class="text-input"
+        type="number"
+        min="0"
+        [max]="maximumTransfers"
+        [value]="draft().connection.maximumTransfers"
+        (input)="setMaximumTransfers($any($event.target).value)"
+      />
+      <span class="field-hint">{{ '0 uses the global setting' | t }}</span>
+    </label>
+    @if (protocol() !== 's3') {
+      <div class="field">
+        <span class="field-label">{{ 'Upload under a temporary name' | t }}</span>
+        <app-select-menu
+          label="Temporary name"
+          [options]="temporaryNameOptions"
+          [value]="temporaryName()"
+          (valueChange)="setTemporaryName($event)"
+        />
+      </div>
+    }
+  </div>
+}

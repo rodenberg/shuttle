@@ -1,0 +1,30 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  cursor: pointer;
+  text-align: left;
+}
+
+.title {
+  color: var(--color-text-strong);
+  font-weight: 500;
+}
+
+.summary {
+  color: var(--color-text-subtle);
+}
+
+.body {
+  padding-left: var(--space-6);
+}

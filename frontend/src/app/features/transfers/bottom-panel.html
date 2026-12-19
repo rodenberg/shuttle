@@ -1,0 +1,65 @@
+<header>
+  <div class="tabs" role="tablist">
+    @for (tab of tabs(); track tab.identifier) {
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="current() === tab.identifier"
+        [class.failed]="tab.identifier === 'failed' && tab.count > 0"
+        (click)="choose(tab.identifier)"
+      >
+        {{ tab.label | t }}
+        <span class="count">{{ tab.count }}</span>
+      </button>
+    }
+    @if (session(); as selected) {
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="current() === 'log'"
+        (click)="chooseLog()"
+      >
+        {{ 'Log' | t }} <span class="session-name">{{ selected.name }}</span>
+      </button>
+    }
+  </div>
+  <div class="tools">
+    @if (current() !== 'log') {
+      @switch (panels.transfersTab()) {
+        @case ('finished') {
+          <button type="button" class="button small ghost" (click)="store.clearFinished()">
+            {{ 'Clear finished' | t }}
+          </button>
+        }
+        @case ('failed') {
+          <button type="button" class="button small" (click)="store.retryAllFailed()">
+            {{ 'Retry all' | t }}
+          </button>
+          <button type="button" class="button small ghost" (click)="store.clearFailed()">
+            {{ 'Clear failed' | t }}
+          </button>
+        }
+      }
+      <app-speed-limit-menu />
+      @if (paused()) {
+        <app-icon-button icon="play" label="Resume all" [size]="15" (pressed)="store.resumeAll()" />
+      } @else {
+        <app-icon-button icon="pause" label="Pause all" [size]="15" (pressed)="store.pauseAll()" />
+      }
+    }
+    <app-icon-button
+      icon="chevronDown"
+      label="Hide"
+      [size]="15"
+      (pressed)="panels.toggleTransfers(false)"
+    />
+  </div>
+</header>
+@if (current() === 'log') {
+  @if (session(); as selected) {
+    <app-log-view class="body" [sessionId]="selected.id" />
+  }
+} @else {
+  <app-resume-banner />
+  <app-transfer-list class="body" [transfers]="transfers()" [emptyText]="emptyText()" />
+}

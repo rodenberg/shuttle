@@ -1,0 +1,72 @@
+<app-dialog-frame title="Import connections" [width]="width" (closed)="close()">
+  <p class="intro">
+    {{
+      'Existing setups found on this computer. Passwords are moved into the Keychain; nothing is imported before you press Import.'
+        | t
+    }}
+  </p>
+  @if (loading()) {
+    <p class="muted">
+      {{ 'Looking for ~/.ssh/config, AWS profiles, FileZilla and Cyberduck…' | t }}
+    </p>
+  }
+  @for (group of groups(); track group.source + group.path) {
+    <section class="group">
+      <label class="group-header">
+        <input
+          type="checkbox"
+          [checked]="groupChecked(group)"
+          (change)="toggleGroup(group, $any($event.target).checked)"
+        />
+        <span class="group-label">{{ group.label | t }}</span>
+        <span class="muted">{{ group.candidates.length }}</span>
+      </label>
+      @for (candidate of group.candidates; track candidate.key) {
+        <label class="candidate" [class.exists]="candidate.alreadyExists">
+          <input
+            type="checkbox"
+            [checked]="selected().has(key(group, candidate))"
+            (change)="toggle(group, candidate)"
+          />
+          <app-protocol-badge
+            [protocol]="candidate.connection.protocol"
+            [insecure]="candidate.connection.ftp?.encryption === 'none'"
+            [compact]="true"
+          />
+          <span class="name">{{ candidate.connection.name }}</span>
+          <span class="detail">{{ candidate.folder }}</span>
+          @if (candidate.alreadyExists) {
+            <span class="tag">{{ 'Already saved' | t }}</span>
+          }
+          @if (candidate.hasPassword) {
+            <app-icon name="key" [size]="12" [attr.title]="'Has a password' | t" />
+          }
+          @if (candidate.note) {
+            <span class="note">{{ candidate.note }}</span>
+          }
+        </label>
+      }
+    </section>
+  } @empty {
+    @if (!loading()) {
+      <p class="muted">{{ 'Nothing to import was found. Choose a file instead.' | t }}</p>
+    }
+  }
+  <div dialog-footer class="footer">
+    <button type="button" class="button" (click)="chooseFile()">
+      <app-icon name="file" [size]="14" />
+      {{ 'Choose a file…' | t }}
+    </button>
+    <span class="spacer"></span>
+    <button type="button" class="button ghost" (click)="close()">{{ 'Cancel' | t }}</button>
+    <button
+      type="button"
+      class="button primary"
+      data-save
+      [disabled]="count() === 0 || importing()"
+      (click)="import()"
+    >
+      {{ 'Import' | t }} {{ count() }}
+    </button>
+  </div>
+</app-dialog-frame>

@@ -1,0 +1,87 @@
+<app-dialog-frame title="Compare the two folders" [width]="width" (closed)="close()">
+  <p class="subtitle">{{ subtitle() }}</p>
+  <div class="options">
+    <div class="option">
+      <span class="field-label">{{ 'Direction' | t }}</span>
+      <app-segmented-control
+        [options]="directions"
+        [value]="store.direction()"
+        (valueChange)="store.setDirection($event)"
+      />
+    </div>
+    <div class="option">
+      <span class="field-label">{{ 'A file differs when' | t }}</span>
+      <app-segmented-control
+        [options]="criteria"
+        [value]="store.criterion()"
+        (valueChange)="store.setCriterion($event)"
+      />
+    </div>
+    <div class="option">
+      <span class="field-label">{{ 'Show' | t }}</span>
+      <app-segmented-control
+        [options]="shows"
+        [value]="store.showAll() ? 'everything' : 'differences'"
+        (valueChange)="setShow($event)"
+      />
+    </div>
+  </div>
+  <label class="delete">
+    <input
+      type="checkbox"
+      class="switch"
+      [checked]="store.deleteOnlyDestination()"
+      (change)="store.setDeleteOnlyDestination($any($event.target).checked)"
+    />
+    {{ deleteLabel() | t }}
+  </label>
+
+  <div class="table">
+    <div class="head">
+      <span></span>
+      <span>{{ 'File' | t }}</span>
+      <span>{{ 'Local' | t }}</span>
+      <span></span>
+      <span>{{ 'Remote' | t }}</span>
+      <span>{{ 'Action' | t }}</span>
+    </div>
+    <div class="rows" [class.loading]="store.loading()">
+      @if (store.failure(); as failure) {
+        <p class="empty failure">{{ failure }}</p>
+      } @else if (store.loading() && !store.comparison()) {
+        <p class="empty">{{ 'Comparing the folders…' | t }}</p>
+      } @else {
+        @for (row of store.visibleRows(); track row.relativePath) {
+          <app-compare-row
+            [row]="row"
+            [checked]="store.selected().has(row.relativePath)"
+            [direction]="store.direction()"
+            [deleteOnlyDestination]="store.deleteOnlyDestination()"
+            (toggled)="store.toggle(row.relativePath)"
+          />
+        } @empty {
+          <p class="empty">{{ 'The two folders are the same.' | t }}</p>
+        }
+      }
+    </div>
+  </div>
+
+  @if (store.comparison()) {
+    <p class="note"><app-icon name="info" [size]="15" /> {{ store.note() | t }}</p>
+  }
+
+  <ng-container dialog-footer>
+    <span class="totals">{{ footer() }}</span>
+    <span class="spacer"></span>
+    <button type="button" class="button" (click)="close()">{{ 'Close' | t }}</button>
+    <button
+      type="button"
+      class="button primary"
+      [class.danger]="store.totals().deletions > 0"
+      [disabled]="nothingToDo() || store.loading()"
+      (click)="apply()"
+    >
+      {{ store.buttonLabel() | t }}
+    </button>
+  </ng-container>
+</app-dialog-frame>

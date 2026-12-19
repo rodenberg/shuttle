@@ -1,0 +1,72 @@
+<app-dialog-frame [title]="title()" [width]="760" (closed)="cancelBatch()">
+  <p class="subtitle">
+    @if (prompt().remaining > 0) {
+      {{ prompt().remaining }} {{ 'more files of this batch may be in the same case' | t }}
+    } @else {
+      {{ prompt().message | t }}
+    }
+  </p>
+  <div class="sides">
+    <section class="side">
+      <h3>{{ sides().source | t }}</h3>
+      <p class="facts">{{ source() }}</p>
+      <span class="chip" [class.newer]="details()['newer'] === 'source'">{{
+        chips().source | t
+      }}</span>
+    </section>
+    <app-icon class="arrow" name="right" [size]="18" />
+    <section class="side">
+      <h3>{{ sides().destination | t }}</h3>
+      <p class="facts">{{ destination() }}</p>
+      <p class="path">{{ details()['name'] }}</p>
+      <span class="chip" [class.newer]="details()['newer'] === 'destination'">{{
+        chips().destination | t
+      }}</span>
+    </section>
+  </div>
+  <div class="choices" role="radiogroup">
+    @for (choice of choices(); track choice.value) {
+      <button
+        type="button"
+        role="radio"
+        class="choice"
+        [attr.aria-checked]="chosen() === choice.value"
+        (click)="chosen.set(choice.value)"
+        (dblclick)="chosen.set(choice.value); continue()"
+      >
+        <span class="radio"></span>
+        <span class="text">
+          <span class="label">{{ choice.label | t }}</span>
+          <span class="hint">{{ choice.hint }}</span>
+        </span>
+      </button>
+    }
+  </div>
+  <div class="bottom">
+    @if (prompt().remaining > 0) {
+      <label class="all">
+        <input
+          type="checkbox"
+          [checked]="applyToAll()"
+          (change)="applyToAll.set($any($event.target).checked)"
+        />
+        {{ 'Do the same for the' | t }} {{ prompt().remaining }}
+        {{
+          (prompt().remaining === 1 ? 'other file of this batch' : 'other files of this batch') | t
+        }}
+      </label>
+    }
+    <button type="button" class="link" (click)="openSettings()">
+      {{ 'Change the default in Settings, Transfers' | t }}
+    </button>
+  </div>
+  <ng-container dialog-footer>
+    <button type="button" class="button ghost" (click)="cancelBatch()">
+      {{ 'Cancel the batch' | t }}
+    </button>
+    <span class="spacer"></span>
+    <button type="button" class="button primary" data-save (click)="continue()">
+      {{ 'Continue' | t }}
+    </button>
+  </ng-container>
+</app-dialog-frame>

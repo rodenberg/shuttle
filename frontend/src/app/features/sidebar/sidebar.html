@@ -1,0 +1,47 @@
+@if (panels.compactSidebar()) {
+  <app-compact-sidebar />
+} @else {
+  <header>
+    <app-segmented-control
+      [options]="views"
+      [value]="view()"
+      [compact]="true"
+      (valueChange)="panels.setSidebarView($event)"
+    />
+    <div class="header-actions">
+      <app-icon-button icon="plus" label="Add" (pressed)="add($event)" />
+      <app-icon-button
+        icon="sidebar"
+        label="Collapse the sidebar"
+        (pressed)="panels.toggleCompactSidebar()"
+      />
+    </div>
+  </header>
+  @switch (view()) {
+    @case ('bookmarks') {
+      <app-bookmark-list class="body" />
+    }
+    @case ('history') {
+      <app-history-list class="body" />
+    }
+    @default {
+      <app-connections-view class="body" />
+    }
+  }
+  <div class="quick">
+    @if (panels.quickConnectOpen()) {
+      <div class="backdrop" (click)="panels.quickConnectOpen.set(false)"></div>
+      <div class="popover" (keydown.escape)="panels.quickConnectOpen.set(false)">
+        <app-quick-connect-bar (connected)="panels.quickConnectOpen.set(false)" />
+      </div>
+    }
+    <button
+      type="button"
+      class="button quick-button"
+      (click)="panels.quickConnectOpen.set(!panels.quickConnectOpen())"
+    >
+      <app-icon name="lightning" [size]="14" />
+      {{ 'Quick connect' | t }}
+    </button>
+  </div>
+}

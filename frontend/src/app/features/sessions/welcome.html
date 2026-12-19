@@ -1,0 +1,59 @@
+<div class="center">
+  <h1>{{ 'Connect to a server or a bucket' | t }}</h1>
+  <p class="lead">
+    {{
+      'SFTP, FTP over TLS and S3-compatible storage. Passwords and keys stay in the macOS Keychain.'
+        | t
+    }}
+  </p>
+  <app-quick-connect-bar class="quick" />
+
+  @if (recent().length > 0) {
+    <section class="recent">
+      <h2>{{ 'Recent' | t }}</h2>
+      @for (entry of recent(); track entry.id) {
+        <button type="button" class="recent-row" (click)="open(entry)">
+          <app-protocol-badge [protocol]="entry.protocol" [compact]="true" />
+          <span class="name">{{ entry.name }}</span>
+          <span class="address">{{ entry.address }}</span>
+          <span class="when">{{ date(entry.connectedAt) }}</span>
+        </button>
+      }
+      <div class="links">
+        <button type="button" class="button small" (click)="panels.openEditor()">
+          {{ 'New connection' | t }}
+        </button>
+        <button type="button" class="button small" (click)="panels.importOpen.set(true)">
+          {{ 'Import' | t }}
+        </button>
+      </div>
+    </section>
+  } @else {
+    <div class="cards">
+      <button type="button" class="card" (click)="panels.openEditor()">
+        <app-icon name="plus" [size]="22" />
+        <h3>{{ 'New connection' | t }}</h3>
+        <p>{{ 'Save a server or a bucket with its folder, credentials and start folders.' | t }}</p>
+        <app-keyboard-hint shortcut="Mod+N" />
+      </button>
+      <button type="button" class="card" (click)="panels.importOpen.set(true)">
+        <app-icon name="download" [size]="22" />
+        <h3>{{ 'Import' | t }}</h3>
+        <p>{{ importText() | t }}</p>
+        <span class="button small">
+          {{
+            importCount() > 0
+              ? ('Review ' + importCount() + ' connections' | t)
+              : ('Choose a file' | t)
+          }}
+        </span>
+      </button>
+      <button type="button" class="card" (click)="chooseProfile($event)">
+        <app-icon name="cloud" [size]="22" />
+        <h3>{{ 'Use an AWS profile' | t }}</h3>
+        <p>{{ profileText() | t }}</p>
+        <span class="button small">{{ 'Choose a profile' | t }}</span>
+      </button>
+    </div>
+  }
+</div>

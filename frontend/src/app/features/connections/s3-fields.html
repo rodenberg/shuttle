@@ -1,0 +1,156 @@
+<div class="field">
+  <span class="field-label">{{ 'Provider' | t }}</span>
+  <app-select-menu
+    label="Provider"
+    [options]="providerOptions()"
+    [value]="draft().s3.provider"
+    (valueChange)="setProvider($event)"
+  />
+</div>
+<label class="field" data-field="region">
+  <span class="field-label">{{ 'Region' | t }}</span>
+  @if (preset()?.fixedRegion && !preset()?.regionTyped) {
+    <input class="text-input monospace" disabled [value]="preset()?.fixedRegion" />
+  } @else if (regionOptions().length > 0) {
+    <app-select-menu
+      label="Region"
+      [options]="regionOptions()"
+      [value]="draft().s3.region"
+      (valueChange)="set({ region: $event })"
+    />
+  } @else {
+    <input
+      class="text-input monospace"
+      spellcheck="false"
+      placeholder="us-east-1"
+      [class.invalid]="!!problems().region"
+      [value]="draft().s3.region"
+      (input)="set({ region: $any($event.target).value })"
+      (blur)="blurred.emit('region')"
+    />
+  }
+  @if (problems().region; as problem) {
+    <span class="field-error">{{ problem | t }}</span>
+  }
+</label>
+@if (preset()?.needsAccountId) {
+  <label class="field wide" data-field="accountId">
+    <span class="field-label">{{ 'Account ID' | t }}</span>
+    <input
+      class="text-input monospace"
+      spellcheck="false"
+      [class.invalid]="!!problems().accountId"
+      [value]="draft().s3.accountId"
+      (input)="set({ accountId: $any($event.target).value })"
+      (blur)="blurred.emit('accountId')"
+    />
+    <span class="field-hint">{{
+      'Fills the endpoint of Cloudflare R2: https://ACCOUNT.r2.cloudflarestorage.com' | t
+    }}</span>
+    @if (problems().accountId; as problem) {
+      <span class="field-error">{{ problem | t }}</span>
+    }
+  </label>
+}
+@if (preset()?.endpointTyped) {
+  <label class="field wide" data-field="endpoint">
+    <span class="field-label">{{ 'Endpoint' | t }}</span>
+    <input
+      class="text-input monospace"
+      spellcheck="false"
+      placeholder="https://minio.example.com:9000"
+      [class.invalid]="!!problems().endpoint"
+      [value]="draft().s3.endpoint"
+      (input)="set({ endpoint: $any($event.target).value })"
+      (blur)="blurred.emit('endpoint')"
+    />
+    @if (problems().endpoint; as problem) {
+      <span class="field-error">{{ problem | t }}</span>
+    }
+  </label>
+}
+<label class="field wide">
+  <span class="field-label">{{ 'Bucket' | t }}</span>
+  <input
+    class="text-input monospace"
+    spellcheck="false"
+    [placeholder]="'Optional' | t"
+    [value]="draft().s3.bucket"
+    (input)="set({ bucket: $any($event.target).value })"
+  />
+  <span class="field-hint">{{
+    'Empty lists every bucket. Set it when your keys may not list buckets.' | t
+  }}</span>
+</label>
+<div class="field wide">
+  <span class="field-label">{{ 'Sign in with' | t }}</span>
+  <app-segmented-control
+    [options]="methods"
+    [value]="draft().connection.authentication"
+    (valueChange)="setMethod($event)"
+  />
+</div>
+@switch (draft().connection.authentication) {
+  @case ('accessKey') {
+    <label class="field" data-field="accessKeyId">
+      <span class="field-label">{{ 'Access key ID' | t }}</span>
+      <input
+        class="text-input monospace"
+        spellcheck="false"
+        autocomplete="off"
+        [class.invalid]="!!problems().accessKeyId"
+        [value]="draft().s3.accessKeyId"
+        (input)="set({ accessKeyId: $any($event.target).value })"
+        (blur)="blurred.emit('accessKeyId')"
+      />
+      @if (problems().accessKeyId; as problem) {
+        <span class="field-error">{{ problem | t }}</span>
+      }
+    </label>
+    <app-secret-field
+      label="Secret access key"
+      [stored]="draft().connection.hasSecret"
+      [value]="draft().secrets.secretAccessKey"
+      (valueChange)="setSecret('secretAccessKey', $event)"
+    />
+    <app-secret-field
+      class="wide"
+      label="Session token"
+      placeholder="Optional"
+      [value]="draft().secrets.sessionToken"
+      (valueChange)="setSecret('sessionToken', $event)"
+    />
+  }
+  @case ('profile') {
+    <div class="field wide" data-field="profile">
+      <span class="field-label">{{ 'Profile' | t }}</span>
+      @if (profileOptions().length > 0) {
+        <app-select-menu
+          label="Profile"
+          [options]="profileOptions()"
+          [value]="draft().s3.profile"
+          (valueChange)="setProfile($event)"
+        />
+      } @else {
+        <input
+          class="text-input monospace"
+          [value]="draft().s3.profile"
+          (input)="setProfile($any($event.target).value)"
+        />
+      }
+      @if (problems().profile; as problem) {
+        <span class="field-error">{{ problem | t }}</span>
+      } @else {
+        <span class="field-hint">{{ profileHint() | t }}</span>
+      }
+    </div>
+  }
+  @default {
+    <p class="field-hint wide">
+      {{
+        'Reads AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY and AWS_SESSION_TOKEN from the environment of the application.'
+          | t
+      }}
+    </p>
+  }
+}

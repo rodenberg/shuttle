@@ -1,0 +1,44 @@
+.subtitle {
+  margin: calc(var(--space-4) * -1) 0 0;
+  color: var(--color-text-subtle);
+  font-size: var(--text-sm);
+}
+
+.protocols {
+  align-self: flex-start;
+}
+
+.with-button {
+  position: relative;
+  display: flex;
+}
+
+.with-button input {
+  padding-right: 34px;
+}
+
+.with-button app-icon-button {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+}
+
+.notes {
+  min-height: 56px;
+}
+
+.footer {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.delete {
+  color: var(--color-danger);
+}

@@ -1,0 +1,105 @@
+<div class="row">
+  @if (transfer().status === 'failed') {
+    <app-icon-button
+      class="caret"
+      [icon]="expanded() ? 'chevronDown' : 'chevronRight'"
+      [label]="expanded() ? 'Hide the details' : 'Show the details'"
+      [size]="14"
+      (pressed)="toggled.emit()"
+    />
+  }
+  <app-icon class="direction" [name]="arrow()" [size]="14" />
+  <span class="name" [title]="name()">{{ name() }}</span>
+  <span class="destination" [title]="destination()">{{ destination() }}</span>
+
+  @switch (transfer().status) {
+    @case ('active') {
+      <span class="bar"><span class="fill" [style.width.%]="percent()"></span></span>
+      <span class="numbers">{{ progress() }}</span>
+      <span class="speed">{{ speed() }}</span>
+      <span class="left">{{ timeLeft() }}</span>
+      <span class="actions">
+        <app-icon-button icon="pause" label="Pause" [size]="14" (pressed)="pause()" />
+        <app-icon-button
+          icon="close"
+          label="Cancel"
+          [size]="14"
+          tone="danger"
+          (pressed)="cancel()"
+        />
+      </span>
+    }
+    @case ('queued') {
+      <span class="state">{{ 'Waiting' | t }}</span>
+      <span class="numbers">{{ size() }}</span>
+      <span class="actions">
+        <app-icon-button icon="lineUp" label="Move to top" [size]="14" (pressed)="moveToTop()" />
+        <app-icon-button icon="pause" label="Pause" [size]="14" (pressed)="pause()" />
+        <app-icon-button
+          icon="close"
+          label="Cancel"
+          [size]="14"
+          tone="danger"
+          (pressed)="cancel()"
+        />
+      </span>
+    }
+    @case ('paused') {
+      <span class="state">{{ 'Paused' | t }}</span>
+      <span class="numbers">{{ progress() }}</span>
+      <span class="actions">
+        <app-icon-button icon="play" label="Resume" [size]="14" (pressed)="resume()" />
+        <app-icon-button
+          icon="close"
+          label="Cancel"
+          [size]="14"
+          tone="danger"
+          (pressed)="cancel()"
+        />
+      </span>
+    }
+    @case ('failed') {
+      <span class="reason" [title]="transfer().failureMessage">{{
+        transfer().failureMessage
+      }}</span>
+      <span class="attempts">{{ attempts() | t }}</span>
+      <span class="actions">
+        @if (transfer().canResume) {
+          <button type="button" class="button small" (click)="resume()">
+            <app-icon name="refresh" [size]="12" /> {{ 'Resume' | t }}
+          </button>
+        } @else {
+          <button type="button" class="button small" (click)="retry()">
+            <app-icon name="refresh" [size]="12" /> {{ 'Retry' | t }}
+          </button>
+        }
+        <app-icon-button icon="close" label="Dismiss" [size]="14" (pressed)="dismiss()" />
+      </span>
+    }
+    @default {
+      <span class="state finished">
+        @if (transfer().status === 'finished') {
+          <app-icon name="check" [size]="12" />
+          {{ size() }}
+          @if (took()) {
+            · {{ took() }}
+          }
+          @if (transfer().verification) {
+            · {{ transfer().verification | t }}
+          }
+        } @else {
+          {{ transfer().status | t }}
+        }
+      </span>
+      <span class="actions">
+        <app-icon-button
+          icon="folderOpen"
+          label="Show in pane"
+          [size]="14"
+          (pressed)="showInPane.emit()"
+        />
+        <app-icon-button icon="close" label="Dismiss" [size]="14" (pressed)="dismiss()" />
+      </span>
+    }
+  }
+</div>
