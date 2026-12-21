@@ -14,7 +14,7 @@ import { inDesktopHost } from '@core/runtime/desktop-host';
 import { PanelsStore } from '@core/workspace/panels-store';
 import { formatDate, isSetTime } from '@shared/format';
 import { IconButton } from '@shared/icon-button';
-import { ProtocolBadge } from '@shared/protocol-badge';
+import { connectionBadge, ProtocolBadge } from '@shared/protocol-badge';
 import { TranslatePipe } from '@shared/i18n/translate-pipe';
 
 const EXPORT_FILE_NAME = 'shuttle-connections.json';
@@ -50,10 +50,7 @@ const EXPORT_FILE_NAME = 'shuttle-connections.json';
             <tr (dblclick)="panels.openEditor({ connectionId: connection.id })">
               <td class="name">{{ connection.name }}</td>
               <td>
-                <app-protocol-badge
-                  [protocol]="connection.protocol"
-                  [insecure]="plain(connection)"
-                />
+                <app-protocol-badge [protocol]="badge(connection)" [insecure]="plain(connection)" />
               </td>
               <td class="monospace">{{ detail(connection) }}</td>
               <td>{{ lastConnected(connection) }}</td>
@@ -122,6 +119,7 @@ const EXPORT_FILE_NAME = 'shuttle-connections.json';
   `,
 })
 export class ConnectionSettings {
+  protected readonly badge = connectionBadge;
   protected readonly store = inject(ConnectionsStore);
   protected readonly panels = inject(PanelsStore);
   private readonly confirmations = inject(ConfirmationStore);

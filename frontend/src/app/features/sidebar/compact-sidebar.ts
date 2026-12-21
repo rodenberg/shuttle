@@ -4,7 +4,7 @@ import { ConnectionsStore, isPlainFTP } from '@core/connections/connections-stor
 import { SessionsStore } from '@core/sessions/sessions-store';
 import { PanelsStore } from '@core/workspace/panels-store';
 import { IconButton } from '@shared/icon-button';
-import { ProtocolBadge } from '@shared/protocol-badge';
+import { connectionBadge, ProtocolBadge } from '@shared/protocol-badge';
 import { ConnectionActions } from '@features/connections/connection-actions';
 
 /** The sidebar collapsed to 56 px: a protocol badge per connection, with its state dot. */
@@ -27,7 +27,7 @@ import { ConnectionActions } from '@features/connections/connection-actions';
           (click)="actions.connect(connection)"
         >
           <app-protocol-badge
-            [protocol]="connection.protocol"
+            [protocol]="badge(connection)"
             [insecure]="plain(connection)"
             [compact]="true"
           />
@@ -84,6 +84,7 @@ import { ConnectionActions } from '@features/connections/connection-actions';
   `,
 })
 export class CompactSidebar {
+  protected readonly badge = connectionBadge;
   protected readonly store = inject(ConnectionsStore);
   protected readonly panels = inject(PanelsStore);
   protected readonly actions = inject(ConnectionActions);

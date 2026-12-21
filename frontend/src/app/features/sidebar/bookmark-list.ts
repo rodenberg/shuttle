@@ -7,7 +7,7 @@ import { ToastStore } from '@core/notifications/toast-store';
 import { SessionsStore } from '@core/sessions/sessions-store';
 import { EmptyState } from '@shared/empty-state';
 import { Icon } from '@shared/icon';
-import { ProtocolBadge } from '@shared/protocol-badge';
+import { connectionBadge, ProtocolBadge } from '@shared/protocol-badge';
 import { TranslatePipe } from '@shared/i18n/translate-pipe';
 
 import { ConnectionRow } from './connection-row';
@@ -38,7 +38,7 @@ interface BookmarkGroup {
         <header>
           @if (group.connection; as connection) {
             <app-protocol-badge
-              [protocol]="connection.protocol"
+              [protocol]="badge(connection)"
               [insecure]="connection.ftp?.encryption === 'none'"
               [compact]="true"
             />
@@ -75,6 +75,7 @@ interface BookmarkGroup {
   styleUrl: './sidebar-lists.css',
 })
 export class BookmarkList {
+  protected readonly badge = connectionBadge;
   private readonly store = inject(BookmarksStore);
   private readonly connections = inject(ConnectionsStore);
   private readonly sessions = inject(SessionsStore);

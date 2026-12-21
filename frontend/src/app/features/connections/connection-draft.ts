@@ -364,10 +364,56 @@ export interface QuickSessionSource {
 
 const ADDRESS_PATTERN = /^([a-z0-9]+):\/\/(?:([^@/]*)@)?([^/:]*|\[[^\]]*\])(?::(\d+))?(\/.*)?$/i;
 
+/** Jurisdictions R2 writes between the account and its endpoint suffix. */
+const R2_JURISDICTIONS = ['eu', 'fedramp'];
+
+/**
+ * The R2 options of the host of an r2:// address: ACCOUNT, or ACCOUNT.eu,
+ * whose endpoint must be typed since the account pattern lacks the
+ * jurisdiction.
+ */
+function r2Options(host: string): Partial<S3Options> {
+  const [account, jurisdiction] = host.toLowerCase().split('.');
+  const options: Partial<S3Options> = {
+    provider: 'r2',
+    region: 'auto',
+    addressing: 'virtual',
+    accountId: account ?? '',
+    endpoint: '',
+  };
+  if (jurisdiction && R2_JURISDICTIONS.includes(jurisdiction)) {
+    options.endpoint = `https://${account}.${jurisdiction}.r2.cloudflarestorage.com`;
+  }
+  return options;
+}
+
+/**
+ * The R2 options of a pasted R2 endpoint URL, such as the S3 API URL the
+ * Cloudflare dashboard shows for a bucket:
+ * https://ACCOUNT.r2.cloudflarestorage.com/bucket. Undefined for other text.
+ */
+export function r2FromURL(text: string): Partial<S3Options> | undefined {
+  const match =
+    /^(?:https?:\/\/)?([a-z0-9.-]+)\.r2\.cloudflarestorage\.com(?::\d+)?(?:\/([^/?#]*))?/i.exec(
+      text.trim(),
+    );
+  if (!match) {
+    return undefined;
+  }
+  // [bucket.]ACCOUNT[.jurisdiction], as the backend reads it.
+  const labels = match[1].toLowerCase().split('.');
+  const jurisdiction =
+    labels.length > 1 && R2_JURISDICTIONS.includes(labels.at(-1)!) ? labels.pop() : '';
+  const account = labels.pop() ?? '';
+  const bucket = match[2] || labels.join('.');
+  const options = r2Options(jurisdiction ? `${account}.${jurisdiction}` : account);
+  return bucket ? { ...options, bucket } : options;
+}
+
 /**
  * A new draft from a quick session: its address (sftp://user@host:port,
- * ftp:// for plain FTP, ftps:// otherwise, s3://ACCESSKEYID@bucket), its name and the
- * folder it shows.
+ * ftp:// for plain FTP, ftps:// otherwise, s3://ACCESSKEYID@bucket,
+ * r2://ACCESSKEYID@ACCOUNT/bucket), its name and the folder it shows.
  */
 export function fromQuickSession(session: QuickSessionSource): ConnectionDraft {
   const protocol = (
@@ -375,7 +421,13 @@ export function fromQuickSession(session: QuickSessionSource): ConnectionDraft {
   ) as DraftProtocol;
   let draft = newDraft(protocol);
   const match = ADDRESS_PATTERN.exec(session.address.trim());
-  if (protocol === 's3') {
+  if (protocol === 's3' && match?.[1].toLowerCase() === 'r2') {
+    draft = withS3(draft, {
+      ...r2Options(match[3]),
+      bucket: match[5]?.replace(/^\/|\/$/g, '') ?? '',
+      accessKeyId: match[2] ?? '',
+    });
+  } else if (protocol === 's3') {
     draft = withS3(draft, { bucket: match?.[3] ?? '', accessKeyId: match?.[2] ?? '' });
   } else if (match) {
     const port = match[4] ? Number.parseInt(match[4], 10) : 0;

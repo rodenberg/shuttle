@@ -325,6 +325,9 @@ func quickConnection(request QuickRequest, resolve func(string) (sshconfiguratio
 	if accessKeyID := strings.TrimSpace(request.AccessKeyID); target.Protocol == domain.ProtocolS3 && accessKeyID != "" {
 		target.User = accessKeyID
 	}
+	if target.Provider == domain.ProviderR2 && target.AccountID == "" {
+		return domain.Connection{}, failures.New(failures.KindInvalidInput, "Type the Cloudflare account ID: r2://ACCOUNT_ID/bucket, or paste the S3 API URL of the bucket")
+	}
 	if target.Protocol != domain.ProtocolS3 && target.Host == "" {
 		return domain.Connection{}, failures.New(failures.KindInvalidInput, "The address has no host")
 	}

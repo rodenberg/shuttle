@@ -13,7 +13,7 @@
       <h2>{{ 'Recent' | t }}</h2>
       @for (entry of recent(); track entry.id) {
         <button type="button" class="recent-row" (click)="open(entry)">
-          <app-protocol-badge [protocol]="entry.protocol" [compact]="true" />
+          <app-protocol-badge [protocol]="badge(entry.protocol, entry.address)" [compact]="true" />
           <span class="name">{{ entry.name }}</span>
           <span class="address">{{ entry.address }}</span>
           <span class="when">{{ date(entry.connectedAt) }}</span>

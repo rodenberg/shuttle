@@ -3,7 +3,7 @@ import type { Connection, Folder, Provider } from '@backend/domain';
 import { Service as ConnectionsService } from '@backend/features/connections';
 import type { Profile } from '@backend/shared/awsconfiguration';
 import { inDesktopHost } from '@core/runtime/desktop-host';
-import { FIXTURE_CONNECTIONS, FIXTURE_FOLDERS } from '@core/runtime/fixtures';
+import { FIXTURE_CONNECTIONS, FIXTURE_FOLDERS, FIXTURE_PROVIDERS } from '@core/runtime/fixtures';
 import { onRuntimeEvent } from '@core/runtime/runtime-events';
 
 /** A folder card of the sidebar with its connections. */
@@ -85,6 +85,7 @@ export class ConnectionsStore {
   /** Loads the provider presets, AWS profiles and ssh hosts for the editor. */
   async loadEditorData(): Promise<void> {
     if (!inDesktopHost()) {
+      this.providers.set(FIXTURE_PROVIDERS);
       return;
     }
     const [providers, profiles, hosts] = await Promise.all([

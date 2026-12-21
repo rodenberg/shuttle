@@ -1,8 +1,10 @@
-// Package secrets keeps credentials, such as API tokens, out of the database:
-// in the macOS Keychain, or elsewhere in a file only the user can read.
+// Package secrets keeps credentials, such as passwords and access keys, out
+// of the database: in the macOS Keychain, in Windows Credential Manager, or
+// on Linux in files only the user can read.
 package secrets
 
-// serviceName groups the secrets of the application in the Keychain.
+// serviceName groups the secrets of the application in the Keychain and in
+// Credential Manager.
 const serviceName = "shuttle"
 
 // Store reads and writes secrets by name.

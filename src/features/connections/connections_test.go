@@ -108,6 +108,45 @@ func TestQuickS3ConnectionNamesAndAddresses(t *testing.T) {
 	}
 }
 
+func TestParseR2Address(t *testing.T) {
+	tests := []struct {
+		text     string
+		fallback domain.Protocol
+		want     QuickTarget
+	}{
+		{"r2://abc123/photos/2026/", domain.ProtocolSFTP, QuickTarget{Protocol: domain.ProtocolS3, Provider: domain.ProviderR2, AccountID: "abc123", Bucket: "photos", Path: "/2026", Recognized: true}},
+		{"r2://KEY@abc123.eu/photos", domain.ProtocolSFTP, QuickTarget{Protocol: domain.ProtocolS3, Provider: domain.ProviderR2, User: "KEY", AccountID: "abc123", Endpoint: "https://abc123.eu.r2.cloudflarestorage.com", Bucket: "photos", Recognized: true}},
+		{"r2://abc123", domain.ProtocolS3, QuickTarget{Protocol: domain.ProtocolS3, Provider: domain.ProviderR2, AccountID: "abc123", Recognized: true}},
+		{"https://abc123.r2.cloudflarestorage.com/photos", domain.ProtocolSFTP, QuickTarget{Protocol: domain.ProtocolS3, Provider: domain.ProviderR2, AccountID: "abc123", Bucket: "photos", Recognized: true}},
+		{"https://photos.abc123.r2.cloudflarestorage.com/2026", domain.ProtocolS3, QuickTarget{Protocol: domain.ProtocolS3, Provider: domain.ProviderR2, AccountID: "abc123", Bucket: "photos", Path: "/2026", Recognized: true}},
+		{"abc123.r2.cloudflarestorage.com/photos", domain.ProtocolSFTP, QuickTarget{Protocol: domain.ProtocolS3, Provider: domain.ProviderR2, AccountID: "abc123", Bucket: "photos", Recognized: true}},
+		{"r2://", domain.ProtocolS3, QuickTarget{Protocol: domain.ProtocolS3, Provider: domain.ProviderR2, Recognized: true}},
+	}
+	for _, test := range tests {
+		if got := ParseAddress(test.text, test.fallback); got != test.want {
+			t.Errorf("ParseAddress(%q) = %+v, want %+v", test.text, got, test.want)
+		}
+	}
+	if other := ParseAddress("https://example.com/files", domain.ProtocolSFTP); other.Provider != "" || other.Recognized {
+		t.Fatalf("an https address that is not R2 %+v", other)
+	}
+}
+
+func TestQuickR2ConnectionRoundTrips(t *testing.T) {
+	for _, address := range []string{"r2://KEY@abc123/photos", "r2://abc123.eu/photos", "r2://abc123"} {
+		connection := QuickConnection(ParseAddress(address, domain.ProtocolS3))
+		if err := connection.Validate(); err != nil {
+			t.Fatalf("%s: %v", address, err)
+		}
+		if connection.S3.Provider != domain.ProviderR2 || connection.Address() != address {
+			t.Fatalf("%s came back as %q (%+v)", address, connection.Address(), connection.S3)
+		}
+	}
+	if name := QuickConnection(ParseAddress("r2://abc123", domain.ProtocolS3)).Name; name != "R2 buckets of abc123" {
+		t.Fatalf("name %q", name)
+	}
+}
+
 func TestQuickConnection(t *testing.T) {
 	ftp := QuickConnection(QuickTarget{Protocol: domain.ProtocolFTP, Host: "ftp.example"})
 	if ftp.Authentication != domain.AuthenticationAnonymous || ftp.FTP.Encryption != domain.FTPEncryptionExplicit || ftp.Name != "ftp.example" {

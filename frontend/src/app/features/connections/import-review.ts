@@ -10,7 +10,7 @@ import { inDesktopHost } from '@core/runtime/desktop-host';
 import { PanelsStore } from '@core/workspace/panels-store';
 import { DialogFrame } from '@shared/dialog-frame';
 import { Icon } from '@shared/icon';
-import { ProtocolBadge } from '@shared/protocol-badge';
+import { connectionBadge, ProtocolBadge } from '@shared/protocol-badge';
 import { TranslatePipe } from '@shared/i18n/translate-pipe';
 
 const REVIEW_WIDTH = 680;
@@ -35,6 +35,7 @@ interface SourceGroup {
   styleUrl: './import-review.css',
 })
 export class ImportReview {
+  protected readonly badge = connectionBadge;
   private readonly panels = inject(PanelsStore);
   private readonly toasts = inject(ToastStore);
   protected readonly width = REVIEW_WIDTH;

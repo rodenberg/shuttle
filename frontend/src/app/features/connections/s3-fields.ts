@@ -8,6 +8,7 @@ import { SelectMenu, type SelectMenuOption } from '@shared/select-menu';
 import {
   applyProvider,
   AUTHENTICATION_OPTIONS,
+  r2FromURL,
   withConnection,
   withS3,
   withSecret,
@@ -85,6 +86,17 @@ export class S3Fields {
 
   protected set(partial: Partial<S3Options>): void {
     this.draft.set(withS3(this.draft(), partial));
+  }
+
+  /** Reads the account out of an R2 endpoint URL pasted or typed in the account field. */
+  protected setAccountId(text: string): void {
+    const pasted = r2FromURL(text);
+    if (!pasted) {
+      this.set({ accountId: text.trim() });
+      return;
+    }
+    const bucket = this.draft().s3.bucket || pasted.bucket || '';
+    this.set({ accountId: pasted.accountId, endpoint: pasted.endpoint, bucket });
   }
 
   protected setMethod(authentication: string): void {

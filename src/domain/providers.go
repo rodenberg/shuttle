@@ -151,3 +151,76 @@ func (options S3Options) UsePathStyle() bool {
 	endpoint := strings.ToLower(options.Endpoint)
 	return strings.Contains(endpoint, "localhost") || strings.Contains(endpoint, "127.0.0.1") || strings.HasPrefix(endpoint, "http://")
 }
+
+// r2HostSuffix ends the host of every Cloudflare R2 endpoint.
+const r2HostSuffix = ".r2.cloudflarestorage.com"
+
+// r2Jurisdictions are the labels R2 puts between the account and the suffix
+// for buckets kept in one jurisdiction.
+var r2Jurisdictions = []string{"eu", "fedramp"}
+
+// R2Host is what a Cloudflare R2 host names: ACCOUNT.r2.cloudflarestorage.com,
+// ACCOUNT.eu.r2.cloudflarestorage.com, or the same with BUCKET. in front.
+type R2Host struct {
+	AccountID    string
+	Jurisdiction string
+	Bucket       string
+}
+
+// ParseR2Host reads an R2 host. With suffixOptional it also takes the short
+// form ACCOUNT or ACCOUNT.eu that r2:// addresses use.
+func ParseR2Host(host string, suffixOptional bool) (R2Host, bool) {
+	host = strings.ToLower(strings.TrimSuffix(strings.TrimSpace(host), "."))
+	prefix, found := strings.CutSuffix(host, r2HostSuffix)
+	if !found {
+		if !suffixOptional || strings.Contains(host, "cloudflarestorage.com") {
+			return R2Host{}, false
+		}
+		prefix = host
+	}
+	labels := strings.Split(prefix, ".")
+	parsed := R2Host{}
+	if len(labels) > 1 && containsText(r2Jurisdictions, labels[len(labels)-1]) {
+		parsed.Jurisdiction = labels[len(labels)-1]
+		labels = labels[:len(labels)-1]
+	}
+	parsed.AccountID = labels[len(labels)-1]
+	parsed.Bucket = strings.Join(labels[:len(labels)-1], ".")
+	if parsed.AccountID == "" || strings.ContainsAny(parsed.AccountID, ":/@[]") {
+		return R2Host{}, false
+	}
+	return parsed, true
+}
+
+// R2Options returns the S3 options that reach this R2 host. The endpoint is
+// typed only for a jurisdiction, which the account pattern cannot express.
+func (host R2Host) R2Options() S3Options {
+	options := S3Options{Provider: ProviderR2, AccountID: host.AccountID, Bucket: host.Bucket, Addressing: AddressingAuto}
+	if host.Jurisdiction != "" {
+		options.Endpoint = "https://" + host.AccountID + "." + host.Jurisdiction + r2HostSuffix
+	}
+	return options
+}
+
+// R2ShortHost writes the account, and the jurisdiction of a typed R2
+// endpoint, as r2:// addresses write them: ACCOUNT or ACCOUNT.eu.
+func (options S3Options) R2ShortHost() string {
+	if parsed, ok := ParseR2Host(EndpointHost(options.Endpoint), false); ok {
+		if parsed.Jurisdiction != "" {
+			return parsed.AccountID + "." + parsed.Jurisdiction
+		}
+		return parsed.AccountID
+	}
+	return strings.ToLower(strings.TrimSpace(options.AccountID))
+}
+
+// EndpointHost returns the host of an endpoint URL or bare host.
+func EndpointHost(endpoint string) string {
+	endpoint = strings.TrimSpace(endpoint)
+	if _, rest, found := strings.Cut(endpoint, "://"); found {
+		endpoint = rest
+	}
+	host, _, _ := strings.Cut(endpoint, "/")
+	host, _, _ = strings.Cut(host, ":")
+	return host
+}

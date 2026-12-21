@@ -27,7 +27,7 @@ func readAWS(home string) ([]found, string, error) {
 			Profile:    profile.Name,
 			Addressing: domain.AddressingAuto,
 		}
-		if profile.Endpoint != "" {
+		if profile.Endpoint != "" && !applyR2(options, domain.EndpointHost(profile.Endpoint)) {
 			options.Provider = domain.ProviderOther
 			options.Endpoint = profile.Endpoint
 		}

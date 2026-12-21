@@ -42,6 +42,21 @@ func TestParseCyberduck(t *testing.T) {
 				t.Fatalf("%+v %+v", connection, options)
 			}
 		}},
+		{"cloudflare r2", map[string]string{"Protocol": "s3", "Hostname": "abc123.r2.cloudflarestorage.com", "Username": "r2key", "Path": "/photos/2026"}, func(t *testing.T, connection domain.Connection) {
+			options := connection.S3
+			if options.Provider != domain.ProviderR2 || options.AccountID != "abc123" || options.Endpoint != "" || options.Region != "" || options.Bucket != "photos" || connection.RemoteStartPath != "/2026" {
+				t.Fatalf("%+v %+v", connection, options)
+			}
+			if err := connection.Validate(); err != nil {
+				t.Fatal(err)
+			}
+		}},
+		{"cloudflare r2 bucket in the host", map[string]string{"Protocol": "s3", "Hostname": "photos.abc123.eu.r2.cloudflarestorage.com", "Username": "r2key", "Path": "/2026"}, func(t *testing.T, connection domain.Connection) {
+			options := connection.S3
+			if options.Provider != domain.ProviderR2 || options.Endpoint != "https://abc123.eu.r2.cloudflarestorage.com" || options.Bucket != "photos" || connection.RemoteStartPath != "/2026" {
+				t.Fatalf("%+v %+v", connection, options)
+			}
+		}},
 		{"s3 compatible bucket only", map[string]string{"Protocol": "s3", "Hostname": "minio.example.com", "Username": "minio", "Path": "/backups"}, func(t *testing.T, connection domain.Connection) {
 			options := connection.S3
 			if options.Provider != domain.ProviderOther || options.Endpoint != "https://minio.example.com" || options.Bucket != "backups" || connection.RemoteStartPath != "" {

@@ -1,4 +1,12 @@
-import type { Bookmark, Connection, Entry, Folder, Session, Transfer } from '@backend/domain';
+import type {
+  Bookmark,
+  Connection,
+  Entry,
+  Folder,
+  Provider,
+  Session,
+  Transfer,
+} from '@backend/domain';
 import { Protocol, SessionState } from '@backend/domain';
 
 /**
@@ -8,6 +16,66 @@ import { Protocol, SessionState } from '@backend/domain';
 const NOW = new Date();
 const minutesAgo = (minutes: number) => new Date(NOW.getTime() - minutes * 60000).toISOString();
 const daysAgo = (days: number) => new Date(NOW.getTime() - days * 86400000).toISOString();
+
+/** A provider preset of the sample data, with nothing but what it sets. */
+function fixtureProvider(partial: Partial<Provider> & Pick<Provider, 'id' | 'name'>): Provider {
+  return {
+    endpointPattern: '',
+    endpointTyped: false,
+    needsAccountId: false,
+    regions: [],
+    fixedRegion: '',
+    regionTyped: false,
+    addressing: 'virtual',
+    storageClasses: [],
+    storageClassTyped: false,
+    encryptions: [],
+    acls: [],
+    versions: false,
+    ...partial,
+  };
+}
+
+/** The S3 provider presets, as src/domain/providers.go defines them. */
+export const FIXTURE_PROVIDERS: Provider[] = [
+  fixtureProvider({
+    id: 'aws',
+    name: 'Amazon S3',
+    regions: ['us-east-1', 'us-east-2', 'us-west-1', 'us-west-2', 'eu-west-1', 'eu-central-1'],
+    storageClasses: ['STANDARD', 'INTELLIGENT_TIERING', 'STANDARD_IA', 'GLACIER', 'DEEP_ARCHIVE'],
+    encryptions: ['AES256', 'aws:kms'],
+    versions: true,
+  }),
+  fixtureProvider({
+    id: 'r2',
+    name: 'Cloudflare R2',
+    endpointPattern: 'https://<account>.r2.cloudflarestorage.com',
+    needsAccountId: true,
+    fixedRegion: 'auto',
+    storageClasses: ['STANDARD', 'STANDARD_IA'],
+  }),
+  fixtureProvider({
+    id: 'b2',
+    name: 'Backblaze B2',
+    endpointPattern: 'https://s3.<region>.backblazeb2.com',
+    regions: ['us-west-001', 'us-west-002', 'us-west-004', 'us-east-005', 'eu-central-003'],
+  }),
+  fixtureProvider({
+    id: 'minio',
+    name: 'MinIO',
+    endpointTyped: true,
+    fixedRegion: 'us-east-1',
+    addressing: 'path',
+  }),
+  fixtureProvider({
+    id: 'other',
+    name: 'Other',
+    endpointTyped: true,
+    regionTyped: true,
+    addressing: 'auto',
+    storageClassTyped: true,
+  }),
+];
 
 export const FIXTURE_FOLDERS: Folder[] = [
   { id: 'work', name: 'Work', position: 0, collapsed: false, createdAt: daysAgo(30) },

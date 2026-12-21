@@ -246,6 +246,33 @@ func TestQuickS3TabComesBackWithItsAccessKey(t *testing.T) {
 	}
 }
 
+func TestQuickR2TabComesBackOnItsAccount(t *testing.T) {
+	h := newHarness(t)
+	quick, err := h.service.OpenQuick(QuickRequest{Address: "https://abc123.r2.cloudflarestorage.com/photos", Protocol: domain.ProtocolS3, AccessKeyID: "r2key", Secret: "typed"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.waitState(t, quick.ID, domain.SessionConnected)
+	if err := h.service.SaveTabs(quick.ID); err != nil {
+		t.Fatal(err)
+	}
+	tabs, _ := h.service.SavedTabs()
+	if len(tabs) != 1 || tabs[0].QuickAddress != "r2://r2key@abc123/photos" {
+		t.Fatalf("saved tabs %+v", tabs)
+	}
+	restored, err := h.service.Restore(tabs[0])
+	if err != nil || restored.Name != "photos" || restored.Address != "r2://r2key@abc123/photos" {
+		t.Fatalf("restored %+v (%v)", restored, err)
+	}
+}
+
+func TestQuickR2NeedsAnAccount(t *testing.T) {
+	h := newHarness(t)
+	if _, err := h.service.OpenQuick(QuickRequest{Address: "r2://", Protocol: domain.ProtocolS3}); !failures.Is(err, failures.KindInvalidInput) {
+		t.Fatalf("got %v", err)
+	}
+}
+
 func TestSnapshotRevisionsGrow(t *testing.T) {
 	h := newHarness(t)
 	opened, _ := h.service.Open("saved")

@@ -16,6 +16,7 @@ import { AdvancedFields } from './advanced-fields';
 import { ColorPicker } from './color-picker';
 import { ConnectionActions } from './connection-actions';
 import {
+  applyProvider,
   fromConnection,
   fromQuickSession,
   newDraft,
@@ -35,6 +36,9 @@ import { SFTPFields } from './sftp-fields';
 import { TestResultNote } from './test-result';
 
 const EDITOR_WIDTH = 640;
+
+/** The choices at the top of the editor: the protocols, and R2 as S3 on Cloudflare R2. */
+type EditorChoice = DraftProtocol | 'r2';
 const FIELD_ORDER: DraftField[] = [
   'name',
   'host',
@@ -85,12 +89,16 @@ export class ConnectionEditor {
   protected readonly testing = signal(false);
   protected readonly testResult = signal<TestResult | undefined>(undefined);
 
-  protected readonly protocols: SegmentOption<DraftProtocol>[] = [
+  protected readonly protocols: SegmentOption<EditorChoice>[] = [
     { value: 'sftp', label: 'SFTP', icon: 'terminal' },
     { value: 'ftp', label: 'FTP', icon: 'server' },
     { value: 's3', label: 'S3', icon: 'cloud' },
+    { value: 'r2', label: 'R2', icon: 'globe' },
   ];
   protected readonly protocol = computed(() => this.draft().connection.protocol as DraftProtocol);
+  protected readonly choice = computed<EditorChoice>(() =>
+    this.protocol() === 's3' && this.draft().s3.provider === 'r2' ? 'r2' : this.protocol(),
+  );
   protected readonly folderOptions = computed<SelectMenuOption<string>[]>(() => [
     { value: '', label: 'No folder' },
     ...this.connections.folders().map((folder) => ({ value: folder.id, label: folder.name })),
@@ -130,9 +138,21 @@ export class ConnectionEditor {
     void this.loadSaved();
   }
 
-  protected setProtocol(protocol: DraftProtocol): void {
-    this.draft.set(switchProtocol(this.draft(), protocol));
+  protected setProtocol(choice: EditorChoice): void {
+    const protocol: DraftProtocol = choice === 'r2' ? 's3' : choice;
+    let draft = switchProtocol(this.draft(), protocol);
+    if (protocol === 's3') {
+      // R2 is S3 with the Cloudflare R2 provider; S3 leaves R2 for AWS.
+      const provider = choice === 'r2' ? 'r2' : draft.s3.provider === 'r2' ? 'aws' : '';
+      draft = provider ? this.withProvider(draft, provider) : draft;
+    }
+    this.draft.set(draft);
     this.testResult.set(undefined);
+  }
+
+  private withProvider(draft: ConnectionDraft, identifier: string): ConnectionDraft {
+    const preset = this.connections.providers().find((provider) => provider.id === identifier);
+    return preset ? applyProvider(draft, preset) : withS3(draft, { provider: identifier });
   }
 
   protected setName(name: string): void {

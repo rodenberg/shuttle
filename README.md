@@ -10,12 +10,12 @@ For recurring work, save a connection with both starting folders, compare the tw
 
 *Screenshots show the built Angular interface running with Shuttle's [sample data](frontend/src/app/core/runtime/fixtures.ts). The desktop app uses the Go backend for live connections and transfers.*
 
-[Connect to a server](#connect-to-a-server) · [Transfer files](#transfer-files) · [Compare folders](#compare-folders-and-sync-in-one-direction) · [Build from source](#build-from-source)
+[Connect to a server](#connect-to-a-server) · [Transfer files](#transfer-files) · [Compare folders](#compare-folders-and-sync-in-one-direction) · [Build from source](#build-from-source) · [Build for Windows](#3-build-for-windows)
 
 ## Connect to a server
 
 1. Select **+** in the Connections sidebar and choose **New connection**. For a one-time session, use **Quick connect** at the bottom of the sidebar.
-2. Choose **SFTP**, **FTP**, or **S3**. Enter the destination and choose how to sign in.
+2. Choose **SFTP**, **FTP**, **S3**, or **R2**. Enter the destination and choose how to sign in.
 3. Set the local and remote start folders if you want each session to open at the same pair of paths. A label color helps distinguish production from staging.
 4. Choose **Test** to check the connection, then **Save and connect** to open a tab.
 
@@ -28,13 +28,16 @@ For recurring work, save a connection with both starting folders, compare the tw
 | SFTP | Enter a hostname or an alias from `~/.ssh/config`. Use an SSH agent, key file, or password. Shuttle also handles keyboard-interactive prompts. Advanced settings include a jump host and keep-alive interval. |
 | FTP and FTPS | Choose FTP and set encryption. Explicit TLS is the default. Implicit TLS and plain FTP are available for servers that require them. Plain FTP sends credentials and file contents without encryption. |
 | Amazon S3 | Choose a region and bucket. Sign in with access keys, a shared AWS profile including SSO, or environment credentials. |
-| S3-compatible storage | Choose Cloudflare R2, Backblaze B2, Wasabi, DigitalOcean Spaces, MinIO, or **Other** for a custom endpoint. The preset determines which addressing, region, storage class, and encryption options appear. |
+| Cloudflare R2 | Choose **R2** and enter the account ID from the Cloudflare dashboard, or paste a bucket's **S3 API** URL (`https://ACCOUNT_ID.r2.cloudflarestorage.com/bucket`) into that field to fill in the account and bucket. An EU URL (`ACCOUNT_ID.eu.r2...`) sets the EU endpoint. Sign in with the access key ID and secret of an R2 API token. The region is always `auto`. |
+| Other S3-compatible storage | Under **S3**, choose Backblaze B2, Wasabi, DigitalOcean Spaces, MinIO, or **Other** for a custom endpoint. The preset determines which addressing, region, storage class, and encryption options appear. |
+
+To open an R2 bucket without saving it, choose **R2** in **Quick connect** and type `ACCOUNT_ID/bucket`, or paste the bucket's S3 API URL with any protocol chosen. Then enter the R2 token's access key ID and secret. In the address field, `r2://ACCOUNT_ID/bucket/prefix` works too.
 
 For SFTP, Shuttle checks the server key against `known_hosts`. Verify an unfamiliar fingerprint with the server administrator before accepting it. If an AWS SSO session expires, run `aws sso login --profile PROFILE_NAME` with the AWS CLI and reconnect. Environment sign-in reads `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and, for temporary credentials, `AWS_SESSION_TOKEN` from the app's environment.
 
 ### Organize connections and folders
 
-Use **+ → Import…** to review entries from SSH configuration, AWS profiles, FileZilla, or Cyberduck. Group saved connections in folders, star frequent destinations, and bookmark remote folders. **History** helps you return to previous sessions. On macOS, press **⌘K** to search connections, bookmarks, and commands.
+Use **+ → Import…** to review entries from SSH configuration, AWS profiles, FileZilla, or Cyberduck. Entries whose host or endpoint is on `r2.cloudflarestorage.com` come in as R2 connections. Group saved connections in folders, star frequent destinations, and bookmark remote folders. **History** helps you return to previous sessions. On macOS, press **⌘K** to search connections, bookmarks, and commands.
 
 ## Transfer files
 
@@ -73,7 +76,7 @@ For example, to publish a site while preserving server-only files, open the loca
 
 ## Local data and credentials
 
-Shuttle stores its data in the operating system's user configuration directory under `shuttle`. On macOS the default is `~/Library/Application Support/shuttle/`.
+Shuttle stores its data in the operating system's user configuration directory under `shuttle`. On macOS the default is `~/Library/Application Support/shuttle/`, and on Windows it is `%AppData%\shuttle\`.
 
 | Location | Contents |
 | --- | --- |
@@ -82,7 +85,7 @@ Shuttle stores its data in the operating system's user configuration directory u
 | `themes/` and `keybindings.json` | Custom themes and keyboard shortcut overrides |
 | `logs/` | Protocol logs when file logging is enabled |
 
-**Saved secrets are separate from SQLite.** macOS uses the login Keychain under the service `shuttle`. The Windows and Linux implementations write individual secret files under `secrets/` without application-level encryption. Protect that directory and any backups that include it.
+**Saved secrets are separate from SQLite.** macOS uses the login Keychain under the service `shuttle`. Windows uses Credential Manager: each secret is a generic credential named `shuttle:` followed by the secret's name, kept on this computer for the current user and encrypted by Windows for that user. A secret longer than Credential Manager allows for one credential, such as a long AWS session token, is split over credentials ending in `#2`, `#3` and so on. Secrets an older version of Shuttle left as files in `%AppData%\shuttle\secrets\` move into Credential Manager the first time Shuttle reads them, and the files are removed. Linux writes individual secret files under `secrets/` without application-level encryption. Protect that directory and any backups that include it.
 
 ## Source layout
 
@@ -92,7 +95,7 @@ Shuttle is based on the [Overdrive](https://github.com/on-overdrive/overdrive) p
 
 ## Build from source
 
-Run the commands below from the **Shuttle** directory containing [go.mod](go.mod) and [Taskfile.yml](Taskfile.yml). The walkthrough targets a native macOS build. Windows and Linux use the same top-level tasks with different native dependencies.
+Run the commands below from the **Shuttle** directory containing [go.mod](go.mod) and [Taskfile.yml](Taskfile.yml). The walkthrough targets a native macOS build. Linux uses the same top-level tasks with different native dependencies. Windows has its own steps in [Build for Windows](#3-build-for-windows).
 
 ### Required tools
 
@@ -104,7 +107,7 @@ Run the commands below from the **Shuttle** directory containing [go.mod](go.mod
 | Native tools | Install the tools for your operating system below. The first build also needs access to Go modules and the npm registry unless dependencies are cached. |
 
 - **macOS** — Install Apple's Xcode Command Line Tools with `xcode-select --install` if missing. The default build uses CGO, Clang, the macOS SDK, and system WebKit. Packaging uses `xattr` and `codesign`. The deployment target is macOS 12.0.
-- **Windows** — Use PowerShell and the Microsoft Edge WebView2 runtime. The default Go build disables CGO. Install NSIS and put `makensis` on PATH for the default installer.
+- **Windows** — Use PowerShell and the Microsoft Edge WebView2 runtime, which Windows 10 and 11 include. The Go build disables CGO, so no C compiler is needed. Install NSIS and put `makensis` on PATH for the installer. See [Build for Windows](#3-build-for-windows).
 - **Linux** — Install a C compiler, `pkg-config`, and development packages for GTK 4, WebKitGTK 6.0, libsoup 3, GLib/GIO, and X11. On Debian-based systems with these packages available, use `build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev libsoup-3.0-dev libglib2.0-dev libx11-dev`.
 
 Go resolves the Wails runtime, AWS SDK, SSH/SFTP and FTP libraries, file watcher, and pure-Go SQLite driver through [go.mod](go.mod) and [go.sum](go.sum). npm installs Angular 22, TypeScript, the Wails browser runtime, icons, RxJS, and development tools from [package.json](frontend/package.json) and [package-lock.json](frontend/package-lock.json). No separate database server, global Angular CLI, or standalone Task installation is required.
@@ -146,7 +149,41 @@ For the executable alone, run `wails3 task build`. The output is `bin/Shuttle` o
 
 **Optional macOS installation.** Run `./build.sh` only if you want to **replace /Applications/Shuttle.app**. The Bash script requires write access to `/Applications`. It packages and verifies the app, asks a running installed copy to quit, installs the new bundle, removes `bin/Shuttle.app`, and reopens Shuttle if it was running.
 
-### 3. Develop and test
+### 3. Build for Windows
+
+You can build Shuttle for Windows on a Windows PC or cross-compile it from macOS or Linux. The Windows build uses no CGO, so the same Go toolchain makes a Windows executable on any of them.
+
+**On a Windows PC.** Install Go, Node.js, and the Wails CLI as in step 1, using the PowerShell lines for PATH. Install NSIS for the installer, then open a new PowerShell window so `makensis` is on PATH.
+
+```powershell
+winget install NSIS.NSIS
+wails3 task build
+.\bin\Shuttle.exe
+```
+
+To make an installer, run `wails3 task package`. It builds the executable, adds the Microsoft WebView2 bootstrapper (which installs WebView2 on a PC that lacks it), and writes `bin\shuttle-amd64-installer.exe` (or `shuttle-arm64-installer.exe` on an ARM PC). By default the installer asks for administrator rights and installs under `C:\Program Files\Shuttle\shuttle`. For an install that needs no administrator rights, under `%LocalAppData%\Programs\shuttle`, run the following instead.
+
+```powershell
+wails3 task package INSTALL_SCOPE=user
+```
+
+**From macOS or Linux.** Name the target operating system and the architecture. Without `ARCH`, the build targets the architecture of the machine you build on, which is ARM64 on an Apple silicon Mac and does not run on most Windows PCs.
+
+```sh
+wails3 task build GOOS=windows ARCH=amd64
+```
+
+The output is `bin/Shuttle.exe`, a 64-bit Intel and AMD Windows executable. Use `ARCH=arm64` for Windows on ARM. To make the installer on a Mac, install NSIS with `brew install makensis`, then run `wails3 task package GOOS=windows ARCH=amd64`. Building the installer this way has not been tested yet.
+
+**Signing.** These builds are unsigned, so Windows SmartScreen warns on first launch: select **More info**, then **Run anyway**. To sign with an Authenticode certificate, set `SIGN_CERTIFICATE` or `SIGN_THUMBPRINT` and run `wails3 task windows:sign` for the executable or `wails3 task windows:sign:installer` for the installer. Run `wails3 setup signing` first to store the certificate password.
+
+**What differs on Windows.**
+
+- Saved secrets are kept in Windows Credential Manager, where macOS uses the Keychain. See [Local data and credentials](#local-data-and-credentials). The test that writes to the real Credential Manager is skipped unless you run it on Windows with `SHUTTLE_CREDENTIAL_MANAGER_TEST=1`.
+- Dragging files from Shuttle to File Explorer is not supported; on macOS this uses an AppKit drag that has no Windows version yet. Dropping files from File Explorer into Shuttle uses the Wails file drop and has not been tested on Windows.
+- `build.sh` is for macOS only. On Windows, run the installer again to update Shuttle; it asks you to close a running copy first.
+
+### 4. Develop and test
 
 | Command | Purpose |
 | --- | --- |

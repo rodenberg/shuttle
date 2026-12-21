@@ -61,3 +61,19 @@ func identityOf(connection domain.Connection) string {
 		connection.User,
 	}, "|")
 }
+
+// applyR2 turns S3 options of a Cloudflare R2 host into R2 options, keeping
+// the region-free defaults of the provider. It tells whether the host was R2.
+func applyR2(options *domain.S3Options, host string) bool {
+	parsed, ok := domain.ParseR2Host(host, false)
+	if !ok {
+		return false
+	}
+	r2 := parsed.R2Options()
+	options.Provider, options.AccountID, options.Endpoint, options.Region = r2.Provider, r2.AccountID, r2.Endpoint, ""
+	options.Addressing = domain.AddressingAuto
+	if options.Bucket == "" {
+		options.Bucket = r2.Bucket
+	}
+	return true
+}

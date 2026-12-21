@@ -16,9 +16,22 @@ export interface QuickTarget {
     "path": string;
 
     /**
-     * Bucket is set for s3:// addresses.
+     * Bucket is set for s3:// and r2:// addresses.
      */
     "bucket": string;
+
+    /**
+     * Provider is set for S3 addresses of a provider other than AWS: r2 for
+     * r2:// addresses and pasted Cloudflare R2 endpoint URLs.
+     */
+    "provider": string;
+
+    /**
+     * AccountID and Endpoint are set for R2 addresses; the endpoint only for
+     * a jurisdiction such as eu.
+     */
+    "accountId": string;
+    "endpoint": string;
 
     /**
      * Encryption is set for ftp:// (none) and ftps:// (implicit) addresses.

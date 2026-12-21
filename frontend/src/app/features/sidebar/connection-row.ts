@@ -6,7 +6,7 @@ import { SessionsStore } from '@core/sessions/sessions-store';
 import { PanelsStore } from '@core/workspace/panels-store';
 import { Icon } from '@shared/icon';
 import { IconButton } from '@shared/icon-button';
-import { ProtocolBadge } from '@shared/protocol-badge';
+import { connectionBadge, ProtocolBadge } from '@shared/protocol-badge';
 import { TranslatePipe } from '@shared/i18n/translate-pipe';
 import { ConnectionActions } from '@features/connections/connection-actions';
 import { carriesConnection, CONNECTION_DRAG_TYPE, droppedConnection } from './connection-drag';
@@ -37,7 +37,7 @@ import { carriesConnection, CONNECTION_DRAG_TYPE, droppedConnection } from './co
         [style.background]="'var(--color-label-' + connection().color + ')'"
       ></span>
     }
-    <app-protocol-badge [protocol]="connection().protocol" [insecure]="plain()" />
+    <app-protocol-badge [protocol]="badge(connection())" [insecure]="plain()" />
     <span class="text">
       <span class="name">{{ connection().name }}</span>
       <span class="detail">{{ detail() }}</span>
@@ -66,6 +66,7 @@ import { carriesConnection, CONNECTION_DRAG_TYPE, droppedConnection } from './co
   styleUrl: './connection-row.css',
 })
 export class ConnectionRow {
+  protected readonly badge = connectionBadge;
   readonly connection = input.required<Connection>();
   /** Whether the row can be dragged to another place or folder. */
   readonly movable = input(true);
