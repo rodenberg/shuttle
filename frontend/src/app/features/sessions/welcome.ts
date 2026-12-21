@@ -10,7 +10,7 @@ import { PanelsStore } from '@core/workspace/panels-store';
 import { formatDate } from '@shared/format';
 import { Icon } from '@shared/icon';
 import { KeyboardHint } from '@shared/keyboard-hint';
-import { ProtocolBadge } from '@shared/protocol-badge';
+import { addressBadge, ProtocolBadge } from '@shared/protocol-badge';
 import { TranslatePipe } from '@shared/i18n/translate-pipe';
 import { QuickConnectBar } from '@features/connections/quick-connect-bar';
 
@@ -24,6 +24,7 @@ const RECENT_COUNT = 5;
   styleUrl: './welcome.css',
 })
 export class Welcome {
+  protected readonly badge = addressBadge;
   protected readonly panels = inject(PanelsStore);
   private readonly connections = inject(ConnectionsStore);
   private readonly history = inject(HistoryStore);

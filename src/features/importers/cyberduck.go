@@ -101,8 +101,12 @@ func parseCyberduck(content []byte) (found, error) {
 			options.Provider = domain.ProviderOther
 			options.Endpoint = "https://" + host
 		}
+		applyR2(options, host)
 		bucketPath := strings.Trim(connection.RemoteStartPath, "/")
-		if bucketPath != "" {
+		if options.Bucket != "" {
+			// The bucket was in the host: the path is the prefix.
+			connection.RemoteStartPath = strings.TrimSuffix("/"+bucketPath, "/")
+		} else if bucketPath != "" {
 			bucket, rest, _ := strings.Cut(bucketPath, "/")
 			options.Bucket = bucket
 			connection.RemoteStartPath = "/" + rest

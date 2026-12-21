@@ -10,6 +10,7 @@ import { ToastStore } from '@core/notifications/toast-store';
 import { SessionsStore } from '@core/sessions/sessions-store';
 import { CommandRegistry } from '@core/shortcuts/command-registry';
 import type { PaletteTab } from '@core/workspace/panels-store';
+import { connectionBadge } from '@shared/protocol-badge';
 import type { PaletteEntry } from './palette-entries';
 
 /** Builds the entries of each tab of the palette from the stores. */
@@ -51,7 +52,7 @@ export class PaletteSources {
       title: connection.name,
       detail: [connectionDetail(connection), folder?.name].filter(Boolean).join(' · '),
       group: 'Connections',
-      protocol: { name: connection.protocol, insecure: isPlainFTP(connection) },
+      protocol: { name: connectionBadge(connection), insecure: isPlainFTP(connection) },
       run: () => void this.open(connection.id, false),
       runAlternative: () => void this.open(connection.id, true),
     };

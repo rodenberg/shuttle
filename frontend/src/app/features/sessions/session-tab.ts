@@ -1,7 +1,7 @@
 import { Component, computed, input, output } from '@angular/core';
 import type { Session } from '@backend/domain';
 import { IconButton } from '@shared/icon-button';
-import { ProtocolBadge } from '@shared/protocol-badge';
+import { addressBadge, ProtocolBadge } from '@shared/protocol-badge';
 import { TranslatePipe } from '@shared/i18n/translate-pipe';
 
 const MIDDLE_BUTTON = 1;
@@ -22,11 +22,7 @@ const MIDDLE_BUTTON = 1;
     '(auxclick)': 'auxiliary($event)',
   },
   template: `
-    <app-protocol-badge
-      [protocol]="session().protocol"
-      [insecure]="session().insecure"
-      [compact]="true"
-    />
+    <app-protocol-badge [protocol]="badge()" [insecure]="session().insecure" [compact]="true" />
     <span class="name" [attr.title]="session().address">{{ session().name }}</span>
     <span class="actions">
       <span
@@ -138,6 +134,9 @@ const MIDDLE_BUTTON = 1;
   `,
 })
 export class SessionTab {
+  protected readonly badge = computed(() =>
+    addressBadge(this.session().protocol, this.session().address),
+  );
   readonly session = input.required<Session>();
   readonly selected = input(false);
   readonly starred = input(false);

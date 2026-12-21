@@ -6,6 +6,7 @@ import {
   fromConnection,
   fromQuickSession,
   newDraft,
+  r2FromURL,
   suggestedName,
   switchProtocol,
   toConnection,
@@ -376,6 +377,42 @@ describe('fromQuickSession', () => {
     expect(draft.connection.authentication).toBe('accessKey');
   });
 
+  it('reads the account, bucket and access key of an R2 address', () => {
+    const draft = fromQuickSession({
+      name: 'photos',
+      protocol: 's3',
+      address: 'r2://r2key@abc123/photos',
+      remotePath: '/2026',
+      insecure: false,
+    });
+    expect(draft.s3).toMatchObject({
+      provider: 'r2',
+      region: 'auto',
+      accountId: 'abc123',
+      endpoint: '',
+      bucket: 'photos',
+      accessKeyId: 'r2key',
+    });
+    expect(draft.connection).toMatchObject({ name: 'photos', remoteStartPath: '/2026' });
+    expect(validate(draft, [], PROVIDERS)).toEqual({});
+  });
+
+  it('types the endpoint of an R2 account in a jurisdiction', () => {
+    const draft = fromQuickSession({
+      name: 'R2 buckets of abc123.eu',
+      protocol: 's3',
+      address: 'r2://abc123.eu',
+      remotePath: '',
+      insecure: false,
+    });
+    expect(draft.s3).toMatchObject({
+      provider: 'r2',
+      accountId: 'abc123',
+      endpoint: 'https://abc123.eu.r2.cloudflarestorage.com',
+      bucket: '',
+    });
+  });
+
   it('reads user, host and port of an SFTP address', () => {
     const draft = fromQuickSession({
       name: 'deploy@prod',
@@ -448,5 +485,28 @@ describe('advancedSummary', () => {
     expect(advancedSummary('sftp')).toContain('jump host');
     expect(advancedSummary('ftp')).toContain('encoding');
     expect(advancedSummary('s3')).toContain('storage class');
+  });
+});
+
+describe('r2FromURL', () => {
+  it('reads the S3 API URL of a bucket', () => {
+    expect(r2FromURL(' https://abc123.r2.cloudflarestorage.com/photos ')).toMatchObject({
+      provider: 'r2',
+      accountId: 'abc123',
+      endpoint: '',
+      bucket: 'photos',
+    });
+  });
+
+  it('reads a jurisdiction and a bucket in the host', () => {
+    expect(r2FromURL('https://photos.abc123.eu.r2.cloudflarestorage.com')).toMatchObject({
+      accountId: 'abc123',
+      endpoint: 'https://abc123.eu.r2.cloudflarestorage.com',
+      bucket: 'photos',
+    });
+  });
+
+  it.each(['abc123', 'https://s3.amazonaws.com/photos', ''])('leaves %s alone', (text) => {
+    expect(r2FromURL(text)).toBeUndefined();
   });
 });

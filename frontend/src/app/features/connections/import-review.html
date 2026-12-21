@@ -29,7 +29,7 @@
             (change)="toggle(group, candidate)"
           />
           <app-protocol-badge
-            [protocol]="candidate.connection.protocol"
+            [protocol]="badge(candidate.connection)"
             [insecure]="candidate.connection.ftp?.encryption === 'none'"
             [compact]="true"
           />

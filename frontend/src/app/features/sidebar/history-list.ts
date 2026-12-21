@@ -7,7 +7,7 @@ import { SessionPreferencesStore } from '@core/settings/session-preferences-stor
 import { SessionsStore } from '@core/sessions/sessions-store';
 import { EmptyState } from '@shared/empty-state';
 import { formatDate, formatSize, isSetTime } from '@shared/format';
-import { ProtocolBadge } from '@shared/protocol-badge';
+import { addressBadge, ProtocolBadge } from '@shared/protocol-badge';
 import { TranslatePipe } from '@shared/i18n/translate-pipe';
 
 const MILLISECONDS_PER_MINUTE = 60000;
@@ -24,7 +24,10 @@ const MILLISECONDS_PER_MINUTE = 60000;
         </header>
         @for (entry of history.quick(); track entry.id) {
           <button type="button" class="row" (click)="open(entry)">
-            <app-protocol-badge [protocol]="entry.protocol" [compact]="true" />
+            <app-protocol-badge
+              [protocol]="badge(entry.protocol, entry.address)"
+              [compact]="true"
+            />
             <span class="text"
               ><span class="path">{{ entry.address }}</span></span
             >
@@ -42,7 +45,10 @@ const MILLISECONDS_PER_MINUTE = 60000;
         </header>
         @for (entry of history.sessions(); track entry.id) {
           <button type="button" class="row" (click)="open(entry)">
-            <app-protocol-badge [protocol]="entry.protocol" [compact]="true" />
+            <app-protocol-badge
+              [protocol]="badge(entry.protocol, entry.address)"
+              [compact]="true"
+            />
             <span class="text">
               <span class="name">{{ entry.name }}</span>
               <span class="path">{{ summary(entry) }}</span>
@@ -61,6 +67,7 @@ const MILLISECONDS_PER_MINUTE = 60000;
   styleUrl: './sidebar-lists.css',
 })
 export class HistoryList {
+  protected readonly badge = addressBadge;
   protected readonly history = inject(HistoryStore);
   private readonly sessions = inject(SessionsStore);
   private readonly preferences = inject(SessionPreferencesStore);

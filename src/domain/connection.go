@@ -185,10 +185,20 @@ func (connection Connection) Address() string {
 		}
 		// The access key ID is no secret; it lets a quick tab ask for only
 		// the secret access key when it comes back.
+		user := ""
 		if connection.Authentication == AuthenticationAccessKey && connection.S3.AccessKeyID != "" {
-			return "s3://" + connection.S3.AccessKeyID + "@" + connection.S3.Bucket
+			user = connection.S3.AccessKeyID + "@"
 		}
-		return "s3://" + connection.S3.Bucket
+		// R2 names its account in the address, so a quick tab reopens on
+		// the same account: r2://KEY@ACCOUNT/bucket.
+		if connection.S3.Provider == ProviderR2 {
+			address := "r2://" + user + connection.S3.R2ShortHost()
+			if connection.S3.Bucket != "" {
+				address += "/" + connection.S3.Bucket
+			}
+			return address
+		}
+		return "s3://" + user + connection.S3.Bucket
 	default:
 		scheme := string(connection.Protocol)
 		if connection.Protocol == ProtocolFTP && connection.FTP != nil && connection.FTP.Encryption != FTPEncryptionNone {

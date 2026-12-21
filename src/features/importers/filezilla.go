@@ -189,6 +189,7 @@ func fileZillaEntry(server fileZillaServer) (found, bool) {
 		if host := strings.ToLower(connection.Host); host != "" && !strings.HasSuffix(host, "amazonaws.com") {
 			connection.S3.Provider = domain.ProviderOther
 			connection.S3.Endpoint = "https://" + connection.Host
+			applyR2(connection.S3, connection.Host)
 		}
 		connection.Authentication = domain.AuthenticationAccessKey
 		if logon == fileZillaProfile {

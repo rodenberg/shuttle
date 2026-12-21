@@ -7,15 +7,22 @@ import { SessionsStore } from '@core/sessions/sessions-store';
 import { Icon } from '@shared/icon';
 import { TranslatePipe } from '@shared/i18n/translate-pipe';
 import { SelectMenu, type SelectMenuOption } from '@shared/select-menu';
-import { quickPort, quickProtocolOf, type QuickProtocol } from './quick-address';
+import {
+  quickPort,
+  quickProtocolOf,
+  quickRequestOf,
+  usesAccessKey,
+  type QuickProtocol,
+} from './quick-address';
 
 const PARSE_DELAY_MILLISECONDS = 200;
 
 /**
  * One row to connect without saving: protocol, address, secret, port (for
- * S3: bucket address, access key ID and secret access key). The
- * address accepts user@host, host:port, sftp:// ftp:// ftps:// s3:// URLs and
- * ssh aliases; the protocol and port follow what was typed.
+ * S3 and R2: bucket address, access key ID and secret access key). The
+ * address accepts user@host, host:port, sftp:// ftp:// ftps:// s3:// r2://
+ * URLs, the S3 API URL of an R2 bucket and ssh aliases; the protocol and port
+ * follow what was typed.
  */
 @Component({
   selector: 'app-quick-connect-bar',
@@ -38,7 +45,7 @@ const PARSE_DELAY_MILLISECONDS = 200;
         [value]="address()"
         (input)="setAddress($any($event.target).value)"
       />
-      @if (protocol() === 's3') {
+      @if (accessKey()) {
         <input
           class="text-input access-key"
           spellcheck="false"
@@ -52,11 +59,11 @@ const PARSE_DELAY_MILLISECONDS = 200;
         class="text-input secret"
         type="password"
         autocomplete="off"
-        [placeholder]="(protocol() === 's3' ? 'Secret access key' : 'Password or key') | t"
+        [placeholder]="(accessKey() ? 'Secret access key' : 'Password or key') | t"
         [value]="secret()"
         (input)="secret.set($any($event.target).value)"
       />
-      @if (protocol() !== 's3') {
+      @if (!accessKey()) {
         <input
           class="text-input port"
           inputmode="numeric"
@@ -104,6 +111,7 @@ export class QuickConnectBar {
     { value: 'sftp', label: 'SFTP' },
     { value: 'ftp', label: 'FTP' },
     { value: 's3', label: 'S3' },
+    { value: 'r2', label: 'R2' },
   ];
   protected readonly protocol = signal<QuickProtocol>('sftp');
   protected readonly address = signal('');
@@ -115,13 +123,19 @@ export class QuickConnectBar {
   protected readonly defaultPort = computed(() =>
     String(quickPort(this.protocol(), this.encryption())),
   );
-  protected readonly placeholder = computed(() =>
-    this.protocol() === 's3'
-      ? 's3://bucket/prefix'
-      : this.protocol() === 'ftp'
-        ? 'user@ftp.example.com'
-        : 'user@host or an ssh alias',
-  );
+  protected readonly accessKey = computed(() => usesAccessKey(this.protocol()));
+  protected readonly placeholder = computed(() => {
+    switch (this.protocol()) {
+      case 's3':
+        return 's3://bucket/prefix';
+      case 'r2':
+        return 'ACCOUNT_ID/bucket';
+      case 'ftp':
+        return 'user@ftp.example.com';
+      default:
+        return 'user@host or an ssh alias';
+    }
+  });
   private parseTimer: ReturnType<typeof setTimeout> | undefined;
 
   protected setProtocol(protocol: QuickProtocol): void {
@@ -146,9 +160,13 @@ export class QuickConnectBar {
       return;
     }
     this.parseTimer = setTimeout(async () => {
-      const target = await ConnectionsService.ParseQuickAddress(text, this.protocol() as Protocol);
+      const request = quickRequestOf(this.protocol(), text);
+      const target = await ConnectionsService.ParseQuickAddress(
+        request.address,
+        request.protocol as Protocol,
+      );
       if (target.recognized) {
-        this.protocol.set(target.protocol as QuickProtocol);
+        this.protocol.set(target.provider === 'r2' ? 'r2' : (target.protocol as QuickProtocol));
         this.encryption.set(target.encryption);
       }
       if (target.port) {
@@ -163,11 +181,12 @@ export class QuickConnectBar {
     }
     this.busy.set(true);
     try {
+      const request = quickRequestOf(this.protocol(), this.address());
       await this.sessions.openQuick({
-        address: this.address().trim(),
-        protocol: this.protocol() as Protocol,
-        port: this.port(),
-        accessKeyId: this.protocol() === 's3' ? this.accessKeyId().trim() : '',
+        address: request.address,
+        protocol: request.protocol as Protocol,
+        port: this.accessKey() ? 0 : this.port(),
+        accessKeyId: this.accessKey() ? this.accessKeyId().trim() : '',
         secret: this.secret(),
       });
       this.secret.set('');

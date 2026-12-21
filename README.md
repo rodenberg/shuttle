@@ -15,7 +15,7 @@ For recurring work, save a connection with both starting folders, compare the tw
 ## Connect to a server
 
 1. Select **+** in the Connections sidebar and choose **New connection**. For a one-time session, use **Quick connect** at the bottom of the sidebar.
-2. Choose **SFTP**, **FTP**, or **S3**. Enter the destination and choose how to sign in.
+2. Choose **SFTP**, **FTP**, **S3**, or **R2**. Enter the destination and choose how to sign in.
 3. Set the local and remote start folders if you want each session to open at the same pair of paths. A label color helps distinguish production from staging.
 4. Choose **Test** to check the connection, then **Save and connect** to open a tab.
 
@@ -28,13 +28,16 @@ For recurring work, save a connection with both starting folders, compare the tw
 | SFTP | Enter a hostname or an alias from `~/.ssh/config`. Use an SSH agent, key file, or password. Shuttle also handles keyboard-interactive prompts. Advanced settings include a jump host and keep-alive interval. |
 | FTP and FTPS | Choose FTP and set encryption. Explicit TLS is the default. Implicit TLS and plain FTP are available for servers that require them. Plain FTP sends credentials and file contents without encryption. |
 | Amazon S3 | Choose a region and bucket. Sign in with access keys, a shared AWS profile including SSO, or environment credentials. |
-| S3-compatible storage | Choose Cloudflare R2, Backblaze B2, Wasabi, DigitalOcean Spaces, MinIO, or **Other** for a custom endpoint. The preset determines which addressing, region, storage class, and encryption options appear. |
+| Cloudflare R2 | Choose **R2** and enter the account ID from the Cloudflare dashboard, or paste a bucket's **S3 API** URL (`https://ACCOUNT_ID.r2.cloudflarestorage.com/bucket`) into that field to fill in the account and bucket. An EU URL (`ACCOUNT_ID.eu.r2...`) sets the EU endpoint. Sign in with the access key ID and secret of an R2 API token. The region is always `auto`. |
+| Other S3-compatible storage | Under **S3**, choose Backblaze B2, Wasabi, DigitalOcean Spaces, MinIO, or **Other** for a custom endpoint. The preset determines which addressing, region, storage class, and encryption options appear. |
+
+To open an R2 bucket without saving it, choose **R2** in **Quick connect** and type `ACCOUNT_ID/bucket`, or paste the bucket's S3 API URL with any protocol chosen. Then enter the R2 token's access key ID and secret. In the address field, `r2://ACCOUNT_ID/bucket/prefix` works too.
 
 For SFTP, Shuttle checks the server key against `known_hosts`. Verify an unfamiliar fingerprint with the server administrator before accepting it. If an AWS SSO session expires, run `aws sso login --profile PROFILE_NAME` with the AWS CLI and reconnect. Environment sign-in reads `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and, for temporary credentials, `AWS_SESSION_TOKEN` from the app's environment.
 
 ### Organize connections and folders
 
-Use **+ → Import…** to review entries from SSH configuration, AWS profiles, FileZilla, or Cyberduck. Group saved connections in folders, star frequent destinations, and bookmark remote folders. **History** helps you return to previous sessions. On macOS, press **⌘K** to search connections, bookmarks, and commands.
+Use **+ → Import…** to review entries from SSH configuration, AWS profiles, FileZilla, or Cyberduck. Entries whose host or endpoint is on `r2.cloudflarestorage.com` come in as R2 connections. Group saved connections in folders, star frequent destinations, and bookmark remote folders. **History** helps you return to previous sessions. On macOS, press **⌘K** to search connections, bookmarks, and commands.
 
 ## Transfer files
 

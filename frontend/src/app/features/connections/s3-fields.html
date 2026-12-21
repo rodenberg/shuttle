@@ -42,10 +42,12 @@
       [class.invalid]="!!problems().accountId"
       [value]="draft().s3.accountId"
       (input)="set({ accountId: $any($event.target).value })"
+      (change)="setAccountId($any($event.target).value)"
       (blur)="blurred.emit('accountId')"
     />
     <span class="field-hint">{{
-      'Fills the endpoint of Cloudflare R2: https://ACCOUNT.r2.cloudflarestorage.com' | t
+      'From the Cloudflare dashboard. You can also paste the S3 API URL of a bucket. The access key ID and secret come from an R2 API token.'
+        | t
     }}</span>
     @if (problems().accountId; as problem) {
       <span class="field-error">{{ problem | t }}</span>
