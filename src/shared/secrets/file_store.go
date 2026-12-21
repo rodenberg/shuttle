@@ -15,13 +15,16 @@ const (
 	privateFileMode      = 0o600
 )
 
-// fileStore keeps each secret in a file only the user can read.
+// fileStore keeps each secret in a file only the user can read. Linux uses
+// it; on Windows it holds only the secrets of older versions, until they move
+// to Credential Manager.
 type fileStore struct {
 	directory string
 }
 
-// NewStore returns a store writing under the directory.
-func NewStore(directory string) Store {
+// newFileStore returns a store writing under the secrets folder of the
+// directory.
+func newFileStore(directory string) fileStore {
 	return fileStore{directory: filepath.Join(directory, secretsDirectoryName)}
 }
 

@@ -93,7 +93,7 @@ OutFile "..\..\..\bin\${INFO_PROJECTNAME}-${ARCH}-installer.exe" # Name of the i
 ShowInstDetails show # This will always show the installation details.
 
 # Replacing a running copy would fail on the locked executable, and closing it
-# would cut the agent sessions it runs: the user closes it when they are done.
+# would cut the transfers it runs: the user closes it when they are done.
 # A silent install gives up instead of asking.
 !macro shuttle.waitUntilClosed
     retry:
@@ -101,7 +101,7 @@ ShowInstDetails show # This will always show the installation details.
     Pop $0
     Pop $1
     ${If} $0 == 0
-        MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "${INFO_PRODUCTNAME} is running. Close it once your agent sessions are done, then select Retry." /SD IDCANCEL IDRETRY retry
+        MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "${INFO_PRODUCTNAME} is running. Close it once its transfers are done, then select Retry." /SD IDCANCEL IDRETRY retry
         Abort
     ${EndIf}
 !macroend
